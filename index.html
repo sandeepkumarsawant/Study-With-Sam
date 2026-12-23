@@ -91,6 +91,7 @@ nav button.on{color:var(--acc);font-weight:700}nav button.on span{border:2px sol
     <div class="bars" id="bars"></div>
     <p><button id="export">Export a backup</button></p>
   </section>
+  <section id="adminbox" hidden><h2>Admin: students</h2><p id="adminmsg" class="mute" role="status"></p><ul id="users"></ul></section>
 </div>
 </main>
 <nav>
@@ -334,6 +335,24 @@ $('signup').onclick=async()=>{
   }catch(e){$('sync').textContent=e.message}
   $('signup').disabled=false;
 };
+async function admin(body={}){
+  if(!data.name||!data.pass)return;
+  try{
+    const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json','x-student':encodeURIComponent(data.name),'x-passcode':encodeURIComponent(data.pass)},body:JSON.stringify(body)});
+    const j=await r.json();
+    if(!r.ok){if(r.status===403)$('adminbox').hidden=true;else $('adminmsg').textContent=j.error;return}
+    $('adminbox').hidden=false;
+    $('adminmsg').textContent=body.action?'Done.':j.users.length+' accounts';
+    $('users').replaceChildren(...j.users.map(u=>{
+      const info=el('div',{className:'t'},u.name+(u.admin?' (admin)':''),el('div',{className:'mute',textContent:`${fmt(Number(u.seconds))} studied, ${u.done} done, last: ${u.last||'never'}`}));
+      const reset=el('button',{textContent:'Reset',onclick:()=>{const p=prompt('New passcode for '+u.name);if(p)admin({action:'reset',name:u.name,newPass:p})}});
+      const li=el('li',{},info,reset);
+      if(u.name!==data.name)li.append(el('button',{textContent:'Remove',onclick:()=>{if(confirm('Remove '+u.name+' and all their records?'))admin({action:'delete',name:u.name})}}));
+      return li;
+    }));
+  }catch(e){$('adminmsg').textContent='Could not load students.'}
+}
+document.querySelector('[data-tab=profile]').addEventListener('click',()=>admin());
 $('logout').onclick=async()=>{
   await sync();
   const pending=Object.entries(data.mine).some(([k,s])=>s!==data.acked[k]);
