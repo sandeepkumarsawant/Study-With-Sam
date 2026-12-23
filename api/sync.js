@@ -1,17 +1,20 @@
 import { neon } from '@neondatabase/serverless';
 
 export default async function handler(req, res) {
-  // STUDENTS looks like: asha:long-passcode,ravi:another-passcode
-  const students = new Map((process.env.STUDENTS || '').split(',').map(p => {
-    const k = p.indexOf(':');
-    return [p.slice(0, k).trim().toLowerCase(), p.slice(k + 1).trim()];
-  }).filter(([n, p]) => n && p));
+  // Students are rows in st_users; passcodes are stored as bcrypt hashes
   let student, pass;
   try {
     student = decodeURIComponent(req.headers['x-student'] || '').trim().toLowerCase();
     pass = decodeURIComponent(req.headers['x-passcode'] || '');
   } catch { return res.status(400).end(); }
-  if (!pass || students.get(student) !== pass) return res.status(401).json({ error: 'Wrong name or passcode' });
+  if (!student || !pass) return res.status(401).json({ error: 'Wrong name or passcode' });
+  try {
+    const found = await neon(process.env.DATABASE_URL)`SELECT name FROM st_users WHERE name = ${student} AND pass = crypt(${pass}, pass)`;
+    if (!found.length) return res.status(401).json({ error: 'Wrong name or passcode' });
+  } catch (e) {
+    console.error(e);
+    return res.status(500).json({ error: 'Database error' });
+  }
   if (req.method !== 'POST') return res.status(405).end();
   const { device, lectures = [], study = [] } = req.body || {};
   if (typeof device !== 'string' || !Array.isArray(lectures) || !Array.isArray(study)) return res.status(400).end();
