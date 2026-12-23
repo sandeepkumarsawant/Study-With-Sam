@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Study Room</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#4338ca">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#f6f4ee;--card:#fff;--soft:#f8f7f3;--ink:#1b1d22;--mute:#627083;--line:#e5e1d6;--acc:#4338ca;--grad:linear-gradient(90deg,#3b82f6,#6366f1)}
+:root[data-theme=dark]{--bg:#111218;--card:#1a1c25;--soft:#22242f;--ink:#eceef4;--mute:#9aa4b8;--line:#2f3240;--acc:#939bff}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:88px}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+h1{font-size:21px;margin:0;color:var(--acc)}h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:0 0 4px}
+main{max-width:1000px;margin:auto;padding:16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px}
+input,button{font:inherit;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
+input{width:100%;margin-bottom:8px}button{cursor:pointer}
+button.main{background:var(--grad);border:0;color:#fff;font-weight:600;border-radius:24px;padding:10px 24px}
+.mute{color:var(--mute);font-size:13px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.card{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.cover{aspect-ratio:16/9;width:100%;object-fit:cover;display:flex;align-items:center;justify-content:center;background:var(--grad);color:#fff;font-size:40px;font-weight:700}
+.card div.body{padding:14px}.actions{display:flex;justify-content:space-between;margin:10px 0}
+progress{width:100%;height:8px;accent-color:var(--acc)}
+.video{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}.video>*{width:100%;height:100%}
+#watch.off{position:absolute;left:-9999px;width:360px}
+ul{list-style:none;padding:0;margin:0}
+li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:9px 0}
+li input{width:auto;margin:0}li img{width:64px;height:40px;object-fit:cover;border-radius:8px}
+li .t{flex:1;min-width:0;cursor:pointer;overflow-wrap:anywhere}li.on .t{font-weight:700;color:var(--acc)}
+.who{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+#avatar{width:72px;height:72px;border-radius:50%;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats>div{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:12px 4px}
+.stats b{display:block;font-size:22px;color:var(--acc)}
+.line{display:flex;justify-content:space-between;margin-top:12px}
+.bars{display:flex;gap:6px;align-items:flex-end;height:90px;margin-top:12px}
+.bars div{flex:1;text-align:center;font-size:11px;color:var(--mute)}
+.bars i{display:block;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:8px 8px max(8px,env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:180px;background:none;border:0;color:var(--mute);font-size:12px;padding:4px}
+nav button span{display:block;font-size:22px;width:48px;height:40px;line-height:40px;margin:auto;border-radius:20px}
+nav button.on{color:var(--acc);font-weight:700}nav button.on span{border:2px solid var(--acc)}
+</style>
+</head>
+<body>
+<header><h1>Study Room</h1><span><button id="install" hidden>Install app</button> <button id="theme" aria-label="Change theme">☀</button></span></header>
+<main>
+<div id="home">
+  <section><h2>Continue watching</h2><div id="continue"></div></section>
+  <section><h2>Enrolled courses <span class="mute" id="count"></span></h2><div class="grid" id="enrolled"></div></section>
+</div>
+<div id="courses" hidden>
+  <section><h2>All courses</h2><input id="search" type="search" placeholder="Search courses by name..."><div class="grid" id="catalog"></div></section>
+  <section><h2>Add your own</h2>
+    <form id="add">
+      <input id="url" type="url" placeholder="YouTube video or playlist link" required>
+      <input id="subject" type="text" placeholder="Course name">
+      <button class="main">Add</button>
+    </form>
+    <p id="msg" class="mute" role="status"></p>
+  </section>
+</div>
+<div id="watch" class="off">
+  <section><div class="video"><div id="player"></div></div><p id="now" class="mute"></p></section>
+  <section><h2 id="coursename"></h2><ul id="list"></ul></section>
+</div>
+<div id="profile" hidden>
+  <section><h2>My profile</h2>
+    <div class="who"><div id="avatar">?</div><div><h3 id="who"></h3><div class="mute">Student member</div><button id="logout" hidden>Log out</button></div></div>
+    <form id="login">
+      <input id="name" type="text" placeholder="Name" autocomplete="username" required>
+      <input id="pass" type="password" placeholder="Passcode" autocomplete="current-password" required>
+      <button class="main">Log in</button>
+    </form>
+    <p id="sync" class="mute" role="status">Log in to save to the database.</p>
+    <div class="stats">
+      <div>🔥<b id="streak">0</b>day streak</div>
+      <div>⚡<b id="level">Lvl 1</b><span id="xp">0/500 XP</span><progress id="xpbar" max="500" value="0"></progress></div>
+      <div>⏱<b id="total">0m</b>watch time</div>
+    </div>
+    <div class="line"><span class="mute">Today</span><b id="today">0m</b></div>
+    <div class="line"><span class="mute">Studying since</span><b id="since">-</b></div>
+    <div class="line"><span class="mute">Courses completed</span><b id="finished">0</b></div>
+    <div class="bars" id="bars"></div>
+    <p><button id="export">Export a backup</button></p>
+  </section>
+</div>
+</main>
+<nav>
+  <button data-tab="home" class="on"><span>🏠</span>Home</button>
+  <button data-tab="courses"><span>📖</span>Courses</button>
+  <button data-tab="profile"><span>👤</span>Profile</button>
+</nav>
+<script>
+const KEY='studyroom';
+// The database is the main copy. This browser keeps a cache so nothing is lost offline.
+let data={lectures:[],days:{},watched:{},mine:{},acked:{},pass:'',device:Math.random().toString(36).slice(2)+Date.now().toString(36)};
+try{
+  const c=JSON.parse(localStorage.getItem('studyroom2'));
+  if(c)data=c;
+  else{
+    const old=JSON.parse(localStorage.getItem('studyroom'));
+    if(old){
+      data.lectures=old.lectures.map(l=>({...l,u:Date.now()}));
+      for(const [d,s] of Object.entries(old.days))data.mine[d+'|earlier']=s;
+    }
+  }
+}catch(e){}
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem('studyroom2',JSON.stringify(data))}catch(e){$('msg').textContent='Could not save in this browser.'}};
+const dayKey=(back=0)=>{const d=new Date();d.setDate(d.getDate()-back);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const fmt=s=>{const m=Math.floor(s/60);return m<60?m+'m':Math.floor(m/60)+'h '+(m%60)+'m'};
+let player,ready=false,current=null,last=Date.now(),importing=null;
+
+function parse(link){
+  try{
+    const u=new URL(link),h=u.hostname.replace(/^(www|m)\./,'');
+    if(!['youtube.com','youtu.be','youtube-nocookie.com'].includes(h))return{};
+    const m=u.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{11})/);
+    const id=h==='youtu.be'?u.pathname.slice(1,12):m?m[1]:u.searchParams.get('v');
+    return{id:/^[\w-]{11}$/.test(id||'')?id:null,list:u.searchParams.get('list')};
+  }catch(e){return{}}
+}
+
+function addLecture(id,subject){
+  if(data.lectures.some(l=>l.id===id&&!l.deleted))return false;
+  const old=data.lectures.findIndex(l=>l.id===id);if(old>=0)data.lectures.splice(old,1);
+  const l={u:Date.now(),id,subject,title:'Lecture '+(data.lectures.length+1),watched:0,pos:0,done:false};
+  data.lectures.push(l);
+  fetch('https://noembed.com/embed?url=https://www.youtube.com/watch?v='+id)
+    .then(r=>r.json()).then(j=>{if(j.title){l.title=j.title;l.u=Date.now();save();render()}}).catch(()=>{});
+  return true;
+}
+
+function play(l){
+  if(!ready){$('msg').textContent='The player is still loading.';return}
+  current=l;last=Date.now();l.u=Date.now();save();show('watch');
+  player.loadVideoById(l.id,l.done?0:l.pos);
+  render();scrollTo({top:0,behavior:'smooth'});
+}
+
+$('add').onsubmit=e=>{
+  e.preventDefault();
+  const {id,list}=parse($('url').value.trim()),subject=$('subject').value.trim();
+  if(list&&ready){
+    importing={subject,tries:0};current=null;
+    $('msg').textContent='Reading the playlist...';
+    player.cuePlaylist({listType:'playlist',list});
+    setTimeout(readPlaylist,1000);
+  }else if(id){
+    $('msg').textContent=addLecture(id,subject)?'Added.':'Already saved.';
+    save();render();
+  }else $('msg').textContent='That does not look like a YouTube link.';
+  $('url').value='';
+};
+
+function readPlaylist(){
+  const ids=player.getPlaylist&&player.getPlaylist();
+  if(ids&&ids.length){
+    const n=ids.filter(id=>addLecture(id,importing.subject)).length;
+    $('msg').textContent='Added '+n+' lectures.';importing=null;save();render();
+  }else if(++importing.tries<8)setTimeout(readPlaylist,1000);
+  else{$('msg').textContent='Could not read that playlist. Check that it is public or unlisted.';importing=null}
+}
+
+window.onYouTubeIframeAPIReady=()=>{
+  player=new YT.Player('player',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{
+    onReady:()=>ready=true,
+    onStateChange:e=>{if(e.data===0&&current){current.done=true;current.pos=0;current.u=Date.now();save();render()}},
+    onError:()=>$('now').textContent='This video cannot be played here. Its owner may have blocked embedding.'
+  }});
+};
+
+// Count real playing time only
+setInterval(()=>{
+  const now=Date.now(),gap=Math.min((now-last)/1000,5);last=now;
+  if(!ready||!current||player.getPlayerState()!==1)return;
+  if(player.getVideoData().video_id!==current.id)return;
+  current.pos=player.getCurrentTime();current.u=Date.now();
+  const k=dayKey()+'|'+current.id;data.mine[k]=(data.mine[k]||0)+gap;
+  save();stats();
+},1000);
+
+// Server totals plus time not yet uploaded
+function totals(part,base){
+  const out={...base};
+  for(const [k,s] of Object.entries(data.mine)){const p=k.split('|')[part];out[p]=(out[p]||0)+s-(data.acked[k]||0)}
+  return out;
+}
+
+function stats(){
+  const days=totals(0,data.days);
+  const secs=Object.values(days).reduce((a,b)=>a+b,0),xp=Math.floor(secs/60);
+  $('level').textContent='Lvl '+(Math.floor(xp/500)+1);$('xp').textContent=xp%500+'/500 XP';$('xpbar').value=xp%500;
+  const first=Object.keys(days).map(k=>{const[y,m,d]=k.split('-');return new Date(y,m-1,d)}).sort((a,b)=>a-b)[0];
+  $('since').textContent=first?first.toLocaleDateString('en',{month:'long',year:'numeric'}):'-';
+  $('today').textContent=fmt(days[dayKey()]||0);
+  $('total').textContent=fmt(Object.values(days).reduce((a,b)=>a+b,0));
+  const studied=i=>(days[dayKey(i)]||0)>=60;
+  let i=studied(0)?0:1,n=0;while(studied(i)){n++;i++}
+  $('streak').textContent=n;
+  const week=[6,5,4,3,2,1,0].map(b=>{const d=new Date();d.setDate(d.getDate()-b);return{s:days[dayKey(b)]||0,n:d.toLocaleDateString('en',{weekday:'short'})}});
+  const max=Math.max(60,...week.map(w=>w.s));
+  $('bars').innerHTML=week.map(w=>`<div title="${fmt(w.s)}"><i style="height:${w.s/max*65}px"></i>${w.n}</div>`).join('');
+}
+
+let catalog=[],course=null;
+const el=(tag,props={},...kids)=>{const e=document.createElement(tag);Object.assign(e,props);e.append(...kids);return e};
+const thumb=id=>'https://i.ytimg.com/vi/'+encodeURIComponent(id)+'/mqdefault.jpg';
+const inCourse=n=>data.lectures.filter(l=>!l.deleted&&(l.subject||'General')===n);
+const mine=()=>[...new Set(data.lectures.filter(l=>!l.deleted).map(l=>l.subject||'General'))].sort();
+
+function show(tab){
+  for(const id of ['home','courses','profile'])$(id).hidden=id!==tab;
+  $('watch').classList.toggle('off',tab!=='watch');
+  if(tab!=='watch'&&ready&&!importing)player.pauseVideo();
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  scrollTo(0,0);
+}
+
+function enroll(c){
+  for(const v of c.videos||[]){
+    const id=parse(v.url).id;if(!id)continue;
+    const old=data.lectures.find(l=>l.id===id);
+    if(old){old.deleted=false;old.subject=c.name;old.u=Date.now()}
+    else{addLecture(id,c.name);if(v.title)data.lectures.at(-1).title=v.title}
+  }
+  const list=c.playlist&&parse(c.playlist).list;
+  if(list){
+    if(!ready){alert('The player is still loading. Try again in a moment.');return}
+    for(const l of data.lectures)if(l.deleted&&l.subject===c.name){l.deleted=false;l.u=Date.now()}
+    importing={subject:c.name,tries:0};current=null;player.cuePlaylist({listType:'playlist',list});setTimeout(readPlaylist,1000);
+  }
+  save();render();
+}
+
+function unenroll(n){
+  if(!confirm('Unenroll from '+n+'? Your study time is kept.'))return;
+  for(const l of inCourse(n)){l.deleted=true;l.u=Date.now();if(current&&current.id===l.id){current=null;player.stopVideo()}}
+  save();render();
+}
+
+function open_(n){course=n;show('watch');render()}
+
+function card(n){
+  const all=inCourse(n),done=all.filter(l=>l.done).length,c=catalog.find(v=>v.name===n);
+  const cover=all.length?el('img',{className:'cover',src:thumb(all[0].id),alt:''}):el('div',{className:'cover',textContent:n.slice(0,2).toUpperCase()});
+  const actions=el('div',{className:'actions'});
+  if(all.length)actions.append(
+    el('button',{textContent:'Unenroll',onclick:()=>unenroll(n)}),
+    el('button',{className:'main',textContent:'Open',onclick:()=>open_(n)}));
+  else actions.append(el('button',{className:'main',textContent:'Enroll',onclick:()=>enroll(c)}));
+  const body=el('div',{className:'body'},el('h3',{textContent:n}),actions);
+  if(all.length)body.append(el('div',{className:'mute',textContent:`${done}/${all.length} lectures done - ${Math.round(done/all.length*100)}%`}),el('progress',{max:all.length,value:done}));
+  return el('div',{className:'card'},cover,body);
+}
+
+function row(l){
+  const box=el('input',{type:'checkbox',checked:l.done,ariaLabel:'Completed'});
+  box.onchange=()=>{l.done=box.checked;l.u=Date.now();save();render()};
+  const t=el('div',{className:'t',onclick:()=>play(l)},l.title,el('div',{className:'mute',textContent:fmt(totals(1,data.watched)[l.id]||0)+' studied'}));
+  return el('li',{className:current&&current.id===l.id?'on':''},box,el('img',{src:thumb(l.id),alt:''}),t);
+}
+
+function render(){
+  const names=mine();
+  $('count').textContent=names.length;
+  $('enrolled').replaceChildren(...(names.length?names.map(card):[el('p',{className:'mute',textContent:'No courses yet. Open the Courses tab to add one.'})]));
+  const q=$('search').value.toLowerCase();
+  const all=[...new Set([...catalog.map(c=>c.name),...names])].filter(n=>n.toLowerCase().includes(q));
+  $('catalog').replaceChildren(...all.map(card));
+  const recent=data.lectures.filter(l=>!l.deleted&&l.pos>0&&!l.done).sort((a,b)=>b.u-a.u)[0];
+  $('continue').replaceChildren(recent?el('ul',{},row(recent)):el('p',{className:'mute',textContent:'No video watched yet.'}));
+  if(current)course=current.subject||'General';
+  $('coursename').textContent=course||'';
+  $('list').replaceChildren(...(course?inCourse(course).map(row):[]));
+  $('now').textContent=current?current.title:'Tap a lecture to play it.';
+  $('finished').textContent=names.filter(n=>inCourse(n).every(l=>l.done)).length;
+  account();stats();
+}
+
+function account(){
+  const inside=!!data.name;
+  $('login').hidden=inside;$('logout').hidden=!inside;
+  $('who').textContent=data.name||'Guest';$('avatar').textContent=(data.name||'?')[0].toUpperCase();
+}
+
+let syncing=false,sent={};
+async function sync(){
+  if(syncing||!data.name||!data.pass)return;
+  syncing=true;
+  try{
+    const study=Object.entries(data.mine).filter(([k,s])=>s!==data.acked[k]).map(([k,s])=>{const [day,id]=k.split('|');return{day,id,seconds:s}});
+    const lectures=data.lectures.filter(l=>sent[l.id]!==l.u).map(l=>({...l}));
+    const r=await fetch('/api/sync',{method:'POST',headers:{'content-type':'application/json','x-student':encodeURIComponent(data.name),'x-passcode':encodeURIComponent(data.pass)},body:JSON.stringify({device:data.device,lectures,study})});
+    if(!r.ok)throw new Error(r.status===401?'Wrong name or passcode.':'Server error '+r.status+'.');
+    const j=await r.json();
+    for(const s of study)data.acked[s.day+'|'+s.id]=s.seconds;
+    for(const l of lectures)sent[l.id]=l.u;
+    for(const n of j.lectures){
+      const l=data.lectures.find(v=>v.id===n.id);
+      if(!l){data.lectures.push(n);sent[n.id]=n.u}
+      else if(n.u>l.u){Object.assign(l,n);sent[n.id]=n.u}
+    }
+    data.days=j.days;data.watched=j.watched;
+    save();render();
+    $('sync').textContent='Saved to database at '+new Date().toLocaleTimeString();
+  }catch(e){
+    $('sync').textContent='Not synced yet. '+e.message;
+    if(e.message.startsWith('Wrong')){data.name=data.pass='';save();account()}
+  }
+  syncing=false;
+}
+$('login').onsubmit=e=>{
+  e.preventDefault();
+  data.name=$('name').value.trim().toLowerCase();data.pass=$('pass').value;$('pass').value='';
+  data.acked={};sent={};save();account();sync();
+};
+$('logout').onclick=async()=>{
+  await sync();
+  const pending=Object.entries(data.mine).some(([k,s])=>s!==data.acked[k]);
+  if(pending&&!confirm('Some study time is not saved to the database. Log out and lose it?'))return;
+  try{localStorage.removeItem('studyroom2');localStorage.removeItem('studyroom')}catch(e){}
+  location.reload();
+};
+setInterval(sync,15000);
+document.addEventListener('visibilitychange',sync);
+
+$('export').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  a.download='study-backup.json';a.click();
+};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+$('search').oninput=render;
+const theme=t=>document.documentElement.dataset.theme=t;
+let saved;try{saved=localStorage.getItem('theme')}catch(e){}
+theme(saved||(window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+$('theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';theme(t);try{localStorage.setItem('theme',t)}catch(e){}};
+fetch('courses.json').then(r=>r.json()).then(j=>{if(Array.isArray(j)){catalog=j;render()}}).catch(()=>{});
+render();sync();
+// Installable app
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let prompt_=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e;$('install').hidden=false});
+$('install').onclick=async()=>{if(!prompt_)return;prompt_.prompt();await prompt_.userChoice;prompt_=null;$('install').hidden=true};
+addEventListener('appinstalled',()=>$('install').hidden=true);
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
