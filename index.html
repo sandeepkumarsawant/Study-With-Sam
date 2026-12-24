@@ -54,6 +54,11 @@ li .t{flex:1;min-width:0;cursor:pointer;overflow-wrap:anywhere;font-weight:600}l
 .bars{display:flex;gap:6px;align-items:flex-end;height:100px;margin:12px 0}
 .bars div{flex:1;text-align:center;font-size:11px;color:var(--mute)}
 .bars i{display:block;background:linear-gradient(#ec4899,#f97316);border-radius:6px 6px 0 0;min-height:3px}
+textarea{width:100%;font:inherit;padding:10px 14px;border-radius:16px;border:1px solid var(--edge);background:var(--soft);color:var(--ink);margin-bottom:8px}
+#askname{position:fixed;inset:0;z-index:20;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px}
+#askname form{background:var(--page);border-radius:22px;padding:20px;width:100%;max-width:360px}
+.notice{border-radius:18px;padding:12px 16px;margin-bottom:14px;background:#fde68a;color:#422006;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#users li{flex-wrap:wrap}#detail{margin:8px 0;white-space:pre-line}
 nav{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:520px;margin:auto;display:flex;justify-content:space-around;border-radius:32px;padding:8px;background:var(--nav);z-index:5}
 nav button{background:none;border:0;padding:10px 14px;font-size:14px;white-space:nowrap}
 </style>
@@ -62,6 +67,7 @@ nav button{background:none;border:0;padding:10px 14px;font-size:14px;white-space
 <header><h1 id="hello">Study Room</h1><span><button id="install" hidden>Install app</button> <button id="theme" aria-label="Change theme">☀</button></span></header>
 <main>
 <div id="home">
+  <div class="notice" id="announce" hidden></div>
   <div id="continue"></div>
   <div class="duo"><div style="background:#7c3aed"><b id="homeToday">0m</b>today</div><div style="background:#047857"><b id="homeStreak">0</b>day streak</div></div>
   <section><h2>Today's goal</h2><p id="goaltext" class="mute"></p><progress id="goalbar" max="1" value="0"></progress>
@@ -97,11 +103,13 @@ nav button{background:none;border:0;padding:10px 14px;font-size:14px;white-space
 <div id="profile" hidden>
   <section><h2>My profile</h2>
     <div class="who"><div id="avatar">?</div><div><h3 id="who"></h3><div class="mute">Student member</div><button id="logout" hidden>Log out</button></div></div>
+    <div id="switcher" hidden><h3>Accounts on this device</h3><div class="row" id="accounts"></div></div>
     <form id="login">
-      <input id="name" type="text" placeholder="Name" autocomplete="username" required>
+      <input id="name" type="text" placeholder="Username" autocomplete="username" required>
       <input id="pass" type="password" placeholder="Passcode" autocomplete="current-password" required>
       <button class="main">Log in</button>
-      <p class="mute">New here? Fill in a name and passcode above, then create an account.</p>
+      <p class="mute">New here? Fill in a name and passcode above, then add your full name and create an account.</p>
+      <input id="full" type="text" placeholder="Your full name (for new accounts)" maxlength="50" autocomplete="name">
       <button type="button" id="signup">Create account</button>
     </form>
     <p id="sync" class="mute" role="status">Log in to save to the database.</p>
@@ -121,9 +129,19 @@ nav button{background:none;border:0;padding:10px 14px;font-size:14px;white-space
       <button class="main">Change</button><p id="passmsg" class="mute" role="status"></p></form>
     <p><button id="export">Export a backup</button></p>
   </section>
-  <section id="adminbox" hidden><h2>Admin: students</h2><p id="adminmsg" class="mute" role="status"></p><ul id="users"></ul></section>
+  <div id="adminbox" hidden>
+  <section><h2>Admin: students</h2><p id="adminmsg" class="mute" role="status"></p>
+    <input id="find" type="search" placeholder="Search students...">
+    <div class="row"><button id="signuptoggle"></button><button id="csv">Download CSV</button></div>
+    <ul id="users"></ul><div id="detail" class="mute"></div></section>
+  <section><h2>Admin: announcement</h2><textarea id="notice" rows="2" maxlength="300" placeholder="Message for everyone (leave empty to remove)"></textarea><button class="main" id="publish">Publish</button></section>
+  <section><h2>Admin: courses</h2>
+    <form id="courseform"><input id="cname" placeholder="Course name" maxlength="60" required><textarea id="clinks" rows="4" placeholder="Paste a playlist link, or video links one per line" required></textarea><button class="main">Save course</button></form>
+    <ul id="courselist"></ul></section>
+  </div>
 </div>
 </main>
+<div id="askname" hidden><form id="nameform"><h2>What is your name?</h2><input id="newname" placeholder="Your full name" minlength="2" maxlength="50" autocomplete="name" required><button class="main">Save</button></form></div>
 <nav>
   <button data-tab="home" class="on">🏠 Home</button>
   <button data-tab="courses">📖 Courses</button>
@@ -145,7 +163,8 @@ try{
   }
 }catch(e){}
 const $=id=>document.getElementById(id);
-const save=()=>{try{localStorage.setItem('studyroom2',JSON.stringify(data))}catch(e){$('msg').textContent='Could not save in this browser.'}};
+let switching=false;
+const save=()=>{if(switching)return;try{localStorage.setItem('studyroom2',JSON.stringify(data))}catch(e){$('msg').textContent='Could not save in this browser.'}};
 const dayKey=(back=0)=>{const d=new Date();d.setDate(d.getDate()-back);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const fmt=s=>{const m=Math.floor(s/60);return m<60?m+'m':Math.floor(m/60)+'h '+(m%60)+'m'};
 let player,ready=false,current=null,last=Date.now(),importing=null;
@@ -334,8 +353,15 @@ function render(){
 function account(){
   const inside=!!data.name;
   $('login').hidden=inside;$('change').hidden=!inside;$('logout').hidden=!inside;
-  $('who').textContent=data.name||'Guest';
-  $('hello').textContent=(data.name?'Hi, '+data.name[0].toUpperCase()+data.name.slice(1):'Hi there')+' 👋';$('avatar').textContent=(data.name||'?')[0].toUpperCase();
+  $('who').textContent=data.fullname||data.name||'Guest';
+  $('askname').hidden=!(inside&&data.fullname===''&&!data.pendingName);
+  const list=accounts(),others=Object.keys(list).filter(n=>n!==data.name);
+  $('switcher').hidden=!others.length&&!inside;
+  $('accounts').replaceChildren(
+    ...(inside?[el('button',{className:'main',textContent:'\u2713 '+data.name})]:[]),
+    ...others.map(n=>el('button',{textContent:n,onclick:async()=>{await leave();activate(list[n])}})),
+    ...(inside?[el('button',{textContent:'+ Add account',onclick:async()=>{await leave();activate(null)}})]:[]));
+  $('hello').textContent=(data.name?'Hi, '+(data.fullname?data.fullname.split(' ')[0]:data.name):'Hi there')+' 👋';$('avatar').textContent=(data.name||'?')[0].toUpperCase();
 }
 
 let adminFor='';
@@ -346,8 +372,8 @@ async function sync(){
   try{
     const study=Object.entries(data.mine).filter(([k,s])=>s!==data.acked[k]).map(([k,s])=>{const [day,id]=k.split('|');return{day,id,seconds:s}});
     const lectures=data.lectures.filter(l=>sent[l.id]!==l.u).map(l=>({...l}));
-    const r=await fetch('/api/sync',{method:'POST',headers:{'content-type':'application/json','x-student':encodeURIComponent(data.name),'x-passcode':encodeURIComponent(data.pass)},body:JSON.stringify({device:data.device,lectures,study})});
-    if(!r.ok)throw new Error(r.status===401?'Wrong name or passcode.':'Server error '+r.status+'.');
+    const r=await fetch('/api/sync',{method:'POST',headers:{'content-type':'application/json','x-student':encodeURIComponent(data.name),'x-passcode':encodeURIComponent(data.pass)},body:JSON.stringify({device:data.device,lectures,study,fullname:data.pendingName})});
+    if(!r.ok)throw new Error(r.status===401?'Wrong name or passcode.':r.status===403?'Account blocked. Ask your admin.':'Server error '+r.status+'.');
     const j=await r.json();
     for(const s of study)data.acked[s.day+'|'+s.id]=s.seconds;
     for(const l of lectures)sent[l.id]=l.u;
@@ -357,55 +383,120 @@ async function sync(){
       else if(n.u>l.u){Object.assign(l,n);sent[n.id]=n.u}
     }
     data.days=j.days;data.watched=j.watched;
+    data.fullname=j.me.fullname;if(data.fullname)delete data.pendingName;
     save();render();
     if($('adminbox').hidden&&adminFor!==data.name){adminFor=data.name;admin()}
     $('sync').textContent='Saved to database at '+new Date().toLocaleTimeString();
   }catch(e){
     $('sync').textContent='Not synced yet. '+e.message;
-    if(e.message.startsWith('Wrong')){data.name=data.pass='';save();account()}
+    if(e.message.startsWith('Wrong')||e.message.startsWith('Account')){data.name=data.pass='';save();account()}
   }
   syncing=false;
 }
 $('login').onsubmit=e=>{
   e.preventDefault();
-  data.name=$('name').value.trim().toLowerCase();data.pass=$('pass').value;$('pass').value='';
+  const name=$('name').value.trim().toLowerCase(),saved=accounts()[name];
+  if(saved){saved.pass=$('pass').value;activate(saved);return}
+  data.name=name;data.pass=$('pass').value;$('pass').value='';
   data.acked={};sent={};save();account();sync();
 };
 $('signup').onclick=async()=>{
   if(!$('login').reportValidity())return;
   $('signup').disabled=true;$('sync').textContent='Creating account...';
   try{
-    const r=await fetch('/api/signup',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:$('name').value,pass:$('pass').value})});
+    const r=await fetch('/api/signup',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:$('name').value,pass:$('pass').value,fullname:$('full').value})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error||'Server error '+r.status);
     $('login').requestSubmit();
   }catch(e){$('sync').textContent=e.message}
   $('signup').disabled=false;
 };
+let adminData=null;
 async function admin(body={}){
   if(!data.name||!data.pass)return;
   try{
     const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json','x-student':encodeURIComponent(data.name),'x-passcode':encodeURIComponent(data.pass)},body:JSON.stringify(body)});
     const j=await r.json();
     if(!r.ok){if(r.status===403)$('adminbox').hidden=true;else $('adminmsg').textContent=j.error;return}
-    $('adminbox').hidden=false;
-    $('adminmsg').textContent=body.action?'Done.':j.users.length+' accounts';
-    $('users').replaceChildren(...j.users.map(u=>{
-      const info=el('div',{className:'t'},u.name+(u.admin?' (admin)':''),el('div',{className:'mute',textContent:`${fmt(Number(u.seconds))} studied, ${u.done} done, last: ${u.last||'never'}`}));
-      const reset=el('button',{textContent:'Reset',onclick:()=>{const p=prompt('New passcode for '+u.name);if(p)admin({action:'reset',name:u.name,newPass:p})}});
-      const li=el('li',{},info,reset);
-      if(u.name!==data.name)li.append(el('button',{textContent:'Remove',onclick:()=>{if(confirm('Remove '+u.name+' and all their records?'))admin({action:'delete',name:u.name})}}));
-      return li;
-    }));
-  }catch(e){$('adminmsg').textContent='Could not load students.'}
+    adminData=j;$('adminbox').hidden=false;
+    if(document.activeElement!==$('notice'))$('notice').value=j.announcement;
+    drawAdmin();
+    $('adminmsg').textContent=(body.action&&body.action!=='detail'?'Done. ':'')+j.users.length+' accounts';
+    if(j.detail)$('detail').textContent=j.detail.name+'\nCourses:\n'+(j.detail.courses.map(c=>`${c.course}: ${c.done}/${c.total}`).join('\n')||'none')+'\nRecent days:\n'+(j.detail.days.map(d=>`${d.day}: ${fmt(Number(d.seconds))}`).join('\n')||'none');
+    if(body.action&&body.action!=='detail')loadPublic();
+    return true;
+  }catch(e){$('adminmsg').textContent='Could not load the admin panel.'}
+}
+function drawAdmin(){
+  const q=$('find').value.toLowerCase(),btn=(textContent,onclick)=>el('button',{textContent,onclick});
+  $('signuptoggle').textContent='Sign-up: '+(adminData.signup?'ON':'OFF');
+  $('users').replaceChildren(...adminData.users.filter(u=>(u.name+' '+u.fullname).toLowerCase().includes(q)).map(u=>{
+    const li=el('li',{},el('div',{className:'t',onclick:()=>admin({action:'detail',name:u.name})},(u.fullname||u.name)+(u.admin?' (admin)':'')+(u.blocked?' (blocked)':''),el('div',{className:'mute',textContent:`@${u.name} \u00b7 ${fmt(Number(u.seconds))}, ${u.done} done, last: ${u.last||'never'}`})));
+    li.append(btn('Reset',()=>{const p=prompt('New passcode for '+u.name);if(p)admin({action:'reset',name:u.name,newPass:p})}));
+    if(u.name!==data.name)li.append(
+      btn(u.blocked?'Unblock':'Block',()=>admin({action:u.blocked?'unblock':'block',name:u.name})),
+      btn('Remove',()=>{if(confirm('Remove '+u.name+' and all their records?'))admin({action:'delete',name:u.name})}));
+    return li;
+  }));
+  $('courselist').replaceChildren(...adminData.courses.map(c=>el('li',{},
+    el('div',{className:'t',textContent:c.name}),
+    btn('Edit',()=>{$('cname').value=c.name;$('clinks').value=c.links;$('cname').focus()}),
+    btn('Delete',()=>{if(confirm('Delete the course '+c.name+'?'))admin({action:'deleteCourse',name:c.name})}))));
+}
+$('find').oninput=()=>adminData&&drawAdmin();
+$('signuptoggle').onclick=()=>admin({action:'signup',value:adminData.signup?'off':'on'});
+$('publish').onclick=()=>admin({action:'announce',value:$('notice').value});
+$('courseform').onsubmit=async e=>{e.preventDefault();if(await admin({action:'saveCourse',name:$('cname').value,links:$('clinks').value}))$('courseform').reset()};
+$('csv').onclick=()=>{
+  // a leading quote stops spreadsheet apps treating a name as a formula
+  const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+  const rows=[['Username','Full name','Hours','Lectures done','Last studied','Blocked'],...adminData.users.map(u=>[u.name,u.fullname,(u.seconds/3600).toFixed(2),u.done,u.last||'',u.blocked?'yes':'no'])];
+  const a=el('a',{href:URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\n')],{type:'text/csv'})),download:'study-report.csv'});a.click();
+};
+// Accounts saved on this device
+function accounts(){try{return JSON.parse(localStorage.getItem('studyroom_accounts'))||{}}catch(e){return{}}}
+async function leave(){
+  if(ready&&current)player.pauseVideo();
+  await sync();
+  const list=accounts();list[data.name]=data;keep('studyroom_accounts',JSON.stringify(list));
+}
+function activate(next){
+  switching=true;
+  try{
+    localStorage.removeItem('studyroom');
+    if(next)localStorage.setItem('studyroom2',JSON.stringify(next));else localStorage.removeItem('studyroom2');
+  }catch(e){}
+  location.reload();
+}
+$('nameform').onsubmit=e=>{e.preventDefault();const v=$('newname').value.trim();if(v.length<2)return;data.pendingName=v;save();$('askname').hidden=true;sync()};
+// Courses and announcement set by the admin
+let fileCourses=[],adminCourses=[];
+function merge(){
+  catalog=[...adminCourses,...fileCourses.filter(f=>!adminCourses.some(a=>a.name===f.name))];
+  // give enrolled students any videos added to a course later
+  for(const c of adminCourses)if(inCourse(c.name).length)for(const v of c.videos){const id=parse(v.url).id;if(id&&!data.lectures.some(l=>l.id===id))addLecture(id,c.name)}
+  save();render();
+}
+async function loadPublic(){
+  try{
+    const r=await fetch('/api/public');if(!r.ok)return;
+    const j=await r.json();
+    adminCourses=j.courses.map(c=>{
+      const urls=c.links.split(/\s+/).filter(Boolean),playlist=urls.find(u=>parse(u).list);
+      return{name:c.name,playlist,videos:urls.filter(u=>!parse(u).list).map(url=>({url}))};
+    });
+    $('announce').textContent=j.announcement;$('announce').hidden=!j.announcement;
+    $('signup').hidden=$('full').hidden=!j.signup;
+    merge();
+  }catch(e){}
 }
 document.querySelector('[data-tab=profile]').addEventListener('click',()=>admin());
 $('logout').onclick=async()=>{
   await sync();
   const pending=Object.entries(data.mine).some(([k,s])=>s!==data.acked[k]);
   if(pending&&!confirm('Some study time is not saved to the database. Log out and lose it?'))return;
-  try{localStorage.removeItem('studyroom2');localStorage.removeItem('studyroom')}catch(e){}
-  location.reload();
+  const list=accounts();delete list[data.name];keep('studyroom_accounts',JSON.stringify(list));
+  activate(null);
 };
 setInterval(sync,15000);
 document.addEventListener('visibilitychange',sync);
@@ -422,7 +513,8 @@ let saved;try{saved=localStorage.getItem('theme')}catch(e){}
 theme(saved||(window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
 $('goback').onclick=()=>show('courses');
 $('theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';theme(t);try{localStorage.setItem('theme',t)}catch(e){}};
-fetch('courses.json').then(r=>r.json()).then(j=>{if(Array.isArray(j)){catalog=j;render()}}).catch(()=>{});
+fetch('courses.json').then(r=>r.json()).then(j=>{if(Array.isArray(j)){fileCourses=j;merge()}}).catch(()=>{});
+loadPublic();
 document.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>{
   const z=Number(b.dataset.zoom),f=$('frame');
   $('zoom').style.width=$('zoom').style.height=z*100+'%';
