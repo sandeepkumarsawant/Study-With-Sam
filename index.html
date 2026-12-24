@@ -17,7 +17,7 @@ header{display:flex;justify-content:space-between;align-items:center;padding:12p
 h1{font-size:21px;margin:0;color:var(--acc)}h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:0 0 4px}
 main{max-width:1000px;margin:auto;padding:16px}
 section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px}
-input,button{font:inherit;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
+input,button,select{font:inherit;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
 input{width:100%;margin-bottom:8px}button{cursor:pointer}
 button.main{background:var(--grad);border:0;color:#fff;font-weight:600;border-radius:24px;padding:10px 24px}
 .mute{color:var(--mute);font-size:13px}
@@ -27,6 +27,8 @@ button.main{background:var(--grad);border:0;color:#fff;font-weight:600;border-ra
 .card div.body{padding:14px}.actions{display:flex;justify-content:space-between;margin:10px 0}
 progress{width:100%;height:8px;accent-color:var(--acc)}
 .video{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}.video>*{width:100%;height:100%}
+#frame{overflow:auto}#zoom{width:100%;height:100%}#zoom iframe{width:100%;height:100%;display:block}
+.zoombar{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.zoombar button{padding:8px 14px}
 #watch.off{position:absolute;left:-9999px;width:360px}
 ul{list-style:none;padding:0;margin:0}
 li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:9px 0}
@@ -51,6 +53,9 @@ nav button.on{color:var(--acc);font-weight:700}nav button.on span{border:2px sol
 <header><h1>Study Room</h1><span><button id="install" hidden>Install app</button> <button id="theme" aria-label="Change theme">☀</button></span></header>
 <main>
 <div id="home">
+  <section><h2>Today's goal</h2><p id="goaltext" class="mute"></p><progress id="goalbar" max="1" value="0"></progress>
+    <select id="goal" aria-label="Daily goal"><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="180">3 hours</option><option value="240">4 hours</option></select></section>
+  <section><h2>Focus timer</h2><p id="clock" style="font-size:34px;margin:0 0 8px">25:00</p><button class="main" id="start">Start</button> <button id="reset">Reset</button><p class="mute" id="phase">25 minutes study, then 5 minutes break</p></section>
   <section><h2>Continue watching</h2><div id="continue"></div></section>
   <section><h2>Enrolled courses <span class="mute" id="count"></span></h2><div class="grid" id="enrolled"></div></section>
 </div>
@@ -66,7 +71,16 @@ nav button.on{color:var(--acc);font-weight:700}nav button.on span{border:2px sol
   </section>
 </div>
 <div id="watch" class="off">
-  <section><div class="video"><div id="player"></div></div><p id="now" class="mute"></p></section>
+  <section><div class="video" id="frame"><div id="zoom"><div id="player"></div></div></div>
+    <div class="zoombar">
+      <button data-zoom="1" class="main">1x</button><button data-zoom="1.5">1.5x</button><button data-zoom="2">2x</button>
+      <span id="pan" hidden><button data-pan="-1,0" aria-label="Move left">◀</button><button data-pan="0,-1" aria-label="Move up">▲</button><button data-pan="0,1" aria-label="Move down">▼</button><button data-pan="1,0" aria-label="Move right">▶</button></span>
+    </div><div class="zoombar">
+      <button id="prev">⏮ Prev</button><button id="back">−10s</button><button id="fwd">+10s</button><button id="next">Next ⏭</button>
+      <select id="speed" aria-label="Speed"><option value="1">1x speed</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="1.75">1.75x</option><option value="2">2x</option></select>
+      <label class="mute"><input type="checkbox" id="auto" style="width:auto"> Play next automatically</label>
+    </div>
+    <p id="now" class="mute"></p></section>
   <section><h2 id="coursename"></h2><ul id="list"></ul></section>
 </div>
 <div id="profile" hidden>
@@ -89,6 +103,7 @@ nav button.on{color:var(--acc);font-weight:700}nav button.on span{border:2px sol
     <div class="line"><span class="mute">Studying since</span><b id="since">-</b></div>
     <div class="line"><span class="mute">Courses completed</span><b id="finished">0</b></div>
     <div class="bars" id="bars"></div>
+    <form id="change" hidden><h3>Change passcode</h3><input id="newpass" type="password" placeholder="New passcode (8 or more)" minlength="8" autocomplete="new-password" required><button>Change</button></form>
     <p><button id="export">Export a backup</button></p>
   </section>
   <section id="adminbox" hidden><h2>Admin: students</h2><p id="adminmsg" class="mute" role="status"></p><ul id="users"></ul></section>
@@ -174,7 +189,7 @@ function readPlaylist(){
 window.onYouTubeIframeAPIReady=()=>{
   player=new YT.Player('player',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{
     onReady:()=>ready=true,
-    onStateChange:e=>{if(e.data===0&&current){current.done=true;current.pos=0;current.u=Date.now();save();render()}},
+    onStateChange:e=>{if(e.data===0&&current){current.done=true;current.pos=0;current.u=Date.now();save();render();if($('auto').checked)step(1)}},
     onError:()=>$('now').textContent='This video cannot be played here. Its owner may have blocked embedding.'
   }});
 };
@@ -202,6 +217,9 @@ function stats(){
   $('level').textContent='Lvl '+(Math.floor(xp/500)+1);$('xp').textContent=xp%500+'/500 XP';$('xpbar').value=xp%500;
   const first=Object.keys(days).map(k=>{const[y,m,d]=k.split('-');return new Date(y,m-1,d)}).sort((a,b)=>a-b)[0];
   $('since').textContent=first?first.toLocaleDateString('en',{month:'long',year:'numeric'}):'-';
+  const goal=Number(pref('goal','60')),got=(days[dayKey()]||0)/60;
+  $('goal').value=String(goal);$('goalbar').value=Math.min(1,got/goal);
+  $('goaltext').textContent=got>=goal?'Goal reached. Well done!':`${Math.floor(got)} of ${goal} minutes`;
   $('today').textContent=fmt(days[dayKey()]||0);
   $('total').textContent=fmt(Object.values(days).reduce((a,b)=>a+b,0));
   const studied=i=>(days[dayKey(i)]||0)>=60;
@@ -289,10 +307,11 @@ function render(){
 
 function account(){
   const inside=!!data.name;
-  $('login').hidden=inside;$('logout').hidden=!inside;
+  $('login').hidden=inside;$('change').hidden=!inside;$('logout').hidden=!inside;
   $('who').textContent=data.name||'Guest';$('avatar').textContent=(data.name||'?')[0].toUpperCase();
 }
 
+let adminFor='';
 let syncing=false,sent={};
 async function sync(){
   if(syncing||!data.name||!data.pass)return;
@@ -312,6 +331,7 @@ async function sync(){
     }
     data.days=j.days;data.watched=j.watched;
     save();render();
+    if($('adminbox').hidden&&adminFor!==data.name){adminFor=data.name;admin()}
     $('sync').textContent='Saved to database at '+new Date().toLocaleTimeString();
   }catch(e){
     $('sync').textContent='Not synced yet. '+e.message;
@@ -375,6 +395,60 @@ let saved;try{saved=localStorage.getItem('theme')}catch(e){}
 theme(saved||(window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
 $('theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';theme(t);try{localStorage.setItem('theme',t)}catch(e){}};
 fetch('courses.json').then(r=>r.json()).then(j=>{if(Array.isArray(j)){catalog=j;render()}}).catch(()=>{});
+document.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>{
+  const z=Number(b.dataset.zoom),f=$('frame');
+  $('zoom').style.width=$('zoom').style.height=z*100+'%';
+  f.scrollLeft=(f.scrollWidth-f.clientWidth)/2;f.scrollTop=(f.scrollHeight-f.clientHeight)/2;
+  $('pan').hidden=z===1;
+  document.querySelectorAll('[data-zoom]').forEach(x=>x.classList.toggle('main',x===b));
+});
+document.querySelectorAll('[data-pan]').forEach(b=>b.onclick=()=>{
+  const [x,y]=b.dataset.pan.split(',').map(Number),f=$('frame');
+  f.scrollBy({left:x*f.clientWidth/4,top:y*f.clientHeight/4,behavior:'smooth'});
+});
+function pref(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
+function keep(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function step(d){
+  if(!current)return;
+  const all=inCourse(current.subject||'General'),l=all[all.findIndex(v=>v.id===current.id)+d];
+  if(l)play(l);
+}
+const seek=s=>{if(ready&&current)player.seekTo(Math.max(0,player.getCurrentTime()+s),true)};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('back').onclick=()=>seek(-10);$('fwd').onclick=()=>seek(10);
+$('speed').value=pref('speed','1');
+$('speed').onchange=()=>{keep('speed',$('speed').value);if(ready)player.setPlaybackRate(Number($('speed').value))};
+// apply the chosen speed to each new video
+setInterval(()=>{if(ready&&current&&player.getPlayerState()===1&&player.getPlaybackRate()!==Number($('speed').value))player.setPlaybackRate(Number($('speed').value))},1500);
+$('auto').checked=pref('auto','')==='1';$('auto').onchange=()=>keep('auto',$('auto').checked?'1':'0');
+$('goal').onchange=()=>{keep('goal',$('goal').value);stats()};
+// focus timer, based on the clock so it stays right in the background
+let rest=false,left=1500,end=0;
+const paint=()=>{$('clock').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0')};
+$('start').onclick=()=>{
+  if(end){end=0;$('start').textContent='Start';return}
+  end=Date.now()+left*1000;$('start').textContent='Pause';
+};
+$('reset').onclick=()=>{end=0;rest=false;left=1500;paint();$('start').textContent='Start';$('phase').textContent='25 minutes study, then 5 minutes break'};
+setInterval(()=>{
+  if(!end)return;
+  left=Math.max(0,Math.round((end-Date.now())/1000));paint();
+  if(left)return;
+  rest=!rest;left=rest?300:1500;end=0;paint();$('start').textContent='Start';
+  $('phase').textContent=rest?'Break time. Tap Start for 5 minutes.':'Break over. Tap Start to study.';
+  if(rest&&ready)player.pauseVideo();
+  if(navigator.vibrate)navigator.vibrate(400);
+},500);
+$('change').onsubmit=async e=>{
+  e.preventDefault();
+  const newPass=$('newpass').value;
+  try{
+    const r=await fetch('/api/password',{method:'POST',headers:{'content-type':'application/json','x-student':encodeURIComponent(data.name),'x-passcode':encodeURIComponent(data.pass)},body:JSON.stringify({newPass})});
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error);
+    data.pass=newPass;save();$('newpass').value='';$('sync').textContent='Passcode changed. Log in again on your other devices.';
+  }catch(x){$('sync').textContent=x.message||'Could not change the passcode.'}
+};
 render();sync();
 // Installable app
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
