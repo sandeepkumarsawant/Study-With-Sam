@@ -13,7 +13,7 @@ export default async function handler(req, res) {
     const sql = neon(process.env.DATABASE_URL);
     // Changes only when the current passcode matches
     const done = await sql`UPDATE st_users SET pass = crypt(${newPass}, gen_salt('bf')) WHERE name = ${user} AND pass = crypt(${pass}, pass) RETURNING name`;
-    if (!done.length) return res.status(401).json({ error: 'Log in again' });
+    if (!done.length) return res.status(401).json({ error: 'Old passcode is wrong' });
     res.status(200).json({ ok: true });
   } catch (e) {
     console.error(e);
