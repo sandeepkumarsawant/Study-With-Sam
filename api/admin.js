@@ -21,6 +21,7 @@ export default async function handler(req, res) {
       await sql.transaction([
         sql`DELETE FROM st_study WHERE student = ${target}`,
         sql`DELETE FROM st_lectures WHERE student = ${target}`,
+        sql`DELETE FROM st_chat WHERE student = ${target}`,
         sql`DELETE FROM st_users WHERE name = ${target}`
       ]);
     } else if (action === 'detail') {

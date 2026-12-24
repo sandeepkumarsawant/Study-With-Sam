@@ -11,6 +11,7 @@ async function setup(sql) {
   await sql`CREATE TABLE IF NOT EXISTS st_lectures (student text NOT NULL, id text NOT NULL, subject text NOT NULL DEFAULT '', title text NOT NULL DEFAULT '', pos real NOT NULL DEFAULT 0, done boolean NOT NULL DEFAULT false, deleted boolean NOT NULL DEFAULT false, updated bigint NOT NULL DEFAULT 0, PRIMARY KEY (student, id))`;
   await sql`CREATE TABLE IF NOT EXISTS st_study (student text NOT NULL, device text NOT NULL, day text NOT NULL, lecture_id text NOT NULL, seconds real NOT NULL, PRIMARY KEY (student, device, day, lecture_id))`;
   await sql`CREATE TABLE IF NOT EXISTS st_courses (name text PRIMARY KEY, links text NOT NULL)`;
+  await sql`CREATE TABLE IF NOT EXISTS st_chat (student text NOT NULL, day date NOT NULL, n int NOT NULL, PRIMARY KEY (student, day))`;
   await sql`CREATE TABLE IF NOT EXISTS st_settings (key text PRIMARY KEY, value text NOT NULL)`;
 }
 
