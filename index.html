@@ -6,58 +6,68 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Study Room</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#4338ca">
+<meta name="theme-color" content="#ea580c">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-:root{--bg:#f6f4ee;--card:#fff;--soft:#f8f7f3;--ink:#1b1d22;--mute:#627083;--line:#e5e1d6;--acc:#4338ca;--grad:linear-gradient(90deg,#3b82f6,#6366f1)}
-:root[data-theme=dark]{--bg:#111218;--card:#1a1c25;--soft:#22242f;--ink:#eceef4;--mute:#9aa4b8;--line:#2f3240;--acc:#939bff}
+:root{--ink:#3a1c16;--mute:#7a544c;--glass:#ffffff70;--edge:#ffffffd0;--soft:#ffffffa8;--track:#ffffffb0;--nav:#ffffffc4;--accent:linear-gradient(90deg,#f97316,#ec4899);
+--page:radial-gradient(circle at 8% 8%,#fb923c,transparent 42%),radial-gradient(circle at 95% 22%,#f472b6,transparent 45%),radial-gradient(circle at 10% 68%,#a78bfa,transparent 45%),radial-gradient(circle at 92% 88%,#34d399,transparent 42%),#fff1e6}
+:root[data-theme=dark]{--ink:#f3f0ff;--mute:#bdb6d6;--glass:#ffffff14;--edge:#ffffff2b;--soft:#ffffff20;--track:#ffffff28;--nav:#1c1830ee;color-scheme:dark;
+--page:radial-gradient(circle at 8% 8%,#9a3412aa,transparent 42%),radial-gradient(circle at 95% 22%,#9d174daa,transparent 45%),radial-gradient(circle at 10% 68%,#5b21b6aa,transparent 45%),radial-gradient(circle at 92% 88%,#065f46aa,transparent 42%),#0e0b18}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:88px}
-header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
-h1{font-size:21px;margin:0;color:var(--acc)}h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:0 0 4px}
+body{margin:0;font:15px system-ui,sans-serif;color:var(--ink);padding-bottom:104px;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--page)}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:1000px;margin:auto;padding:16px 16px 0}
+h1{font-size:25px;margin:0}h2{font-size:18px;margin:0 0 10px}h3{font-size:16px;margin:0 0 8px}
 main{max-width:1000px;margin:auto;padding:16px}
-section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px}
-input,button,select{font:inherit;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
+section,.card,.tile,nav,li{background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 8px 24px #0000001a}
+section{border-radius:22px;padding:16px;margin-bottom:14px}
+input,button,select{font:inherit;padding:10px 14px;border-radius:20px;border:1px solid var(--edge);background:var(--soft);color:var(--ink)}
+select option{color:#222;background:#fff}
 input{width:100%;margin-bottom:8px}button{cursor:pointer}
-button.main{background:var(--grad);border:0;color:#fff;font-weight:600;border-radius:24px;padding:10px 24px}
+button.main,nav button.on{background:var(--accent);border-color:transparent;color:#fff;font-weight:700}
 .mute{color:var(--mute);font-size:13px}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
-.card{border:1px solid var(--line);border-radius:16px;overflow:hidden}
-.cover{aspect-ratio:16/9;width:100%;object-fit:cover;display:flex;align-items:center;justify-content:center;background:var(--grad);color:#fff;font-size:40px;font-weight:700}
-.card div.body{padding:14px}.actions{display:flex;justify-content:space-between;margin:10px 0}
-progress{width:100%;height:8px;accent-color:var(--acc)}
-.video{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}.video>*{width:100%;height:100%}
+.hero{border-radius:22px;padding:18px;margin-bottom:14px;color:#fff;background:linear-gradient(135deg,#ea580c,#db2777);border:1px solid var(--edge)}
+.hero h2{margin:6px 0 2px;font-size:22px}.hero button{margin-top:14px;background:#fff;color:#be185d;font-weight:700;border:0}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.duo div{border-radius:22px;padding:14px;color:#fff;border:1px solid var(--edge)}.duo b{display:block;font-size:24px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+#enrolled{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));margin-bottom:14px}
+.card,.tile{border-radius:22px;padding:10px}.tile{cursor:pointer;text-align:left;width:100%}
+.cover{aspect-ratio:16/9;width:100%;object-fit:cover;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#8b5cf6,#1e1b4b);color:#fff;font-size:34px;font-weight:800}
+.card div.body{padding:8px 4px 2px}.actions{display:flex;justify-content:space-between;margin:8px 0}
+progress{appearance:none;-webkit-appearance:none;width:100%;height:8px;border:0;border-radius:4px;overflow:hidden;background:var(--track)}
+progress::-webkit-progress-bar{background:var(--track)}progress::-webkit-progress-value{background:var(--accent)}progress::-moz-progress-bar{background:#ec4899}
+.video{aspect-ratio:16/9;background:#1f1330;border-radius:16px;overflow:hidden}
 #frame{overflow:auto}#zoom{width:100%;height:100%}#zoom iframe{width:100%;height:100%;display:block}
 .zoombar{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.zoombar button{padding:8px 14px}
 #watch.off{position:absolute;left:-9999px;width:360px}
 ul{list-style:none;padding:0;margin:0}
-li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:9px 0}
-li input{width:auto;margin:0}li img{width:64px;height:40px;object-fit:cover;border-radius:8px}
-li .t{flex:1;min-width:0;cursor:pointer;overflow-wrap:anywhere}li.on .t{font-weight:700;color:var(--acc)}
+li{display:flex;gap:10px;align-items:center;border-radius:18px;padding:8px 10px;margin-top:8px}
+li input{width:auto;margin:0}li img{width:76px;height:43px;object-fit:cover;border-radius:10px;cursor:pointer}
+li .t{flex:1;min-width:0;cursor:pointer;overflow-wrap:anywhere;font-weight:600}li.on{border:2px solid #ec4899}
 .who{display:flex;gap:14px;align-items:center;margin-bottom:14px}
-#avatar{width:72px;height:72px;border-radius:50%;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700}
+#avatar{width:66px;height:66px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
-.stats>div{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:12px 4px}
-.stats b{display:block;font-size:22px;color:var(--acc)}
+.stats>div{border-radius:18px;padding:12px 4px;color:#fff;background:#c2410c}.stats>div:nth-child(2){background:#7c3aed}.stats>div:nth-child(3){background:#047857}
+.stats b{display:block;font-size:22px}
 .line{display:flex;justify-content:space-between;margin-top:12px}
-.bars{display:flex;gap:6px;align-items:flex-end;height:90px;margin-top:12px}
+.bars{display:flex;gap:6px;align-items:flex-end;height:100px;margin:12px 0}
 .bars div{flex:1;text-align:center;font-size:11px;color:var(--mute)}
-.bars i{display:block;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:8px 8px max(8px,env(safe-area-inset-bottom))}
-nav button{flex:1;max-width:180px;background:none;border:0;color:var(--mute);font-size:12px;padding:4px}
-nav button span{display:block;font-size:22px;width:48px;height:40px;line-height:40px;margin:auto;border-radius:20px}
-nav button.on{color:var(--acc);font-weight:700}nav button.on span{border:2px solid var(--acc)}
+.bars i{display:block;background:linear-gradient(#ec4899,#f97316);border-radius:6px 6px 0 0;min-height:3px}
+nav{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:520px;margin:auto;display:flex;justify-content:space-around;border-radius:32px;padding:8px;background:var(--nav);z-index:5}
+nav button{background:none;border:0;padding:10px 14px;font-size:14px;white-space:nowrap}
 </style>
 </head>
 <body>
-<header><h1>Study Room</h1><span><button id="install" hidden>Install app</button> <button id="theme" aria-label="Change theme">☀</button></span></header>
+<header><h1 id="hello">Study Room</h1><span><button id="install" hidden>Install app</button> <button id="theme" aria-label="Change theme">☀</button></span></header>
 <main>
 <div id="home">
+  <div id="continue"></div>
+  <div class="duo"><div style="background:#7c3aed"><b id="homeToday">0m</b>today</div><div style="background:#047857"><b id="homeStreak">0</b>day streak</div></div>
   <section><h2>Today's goal</h2><p id="goaltext" class="mute"></p><progress id="goalbar" max="1" value="0"></progress>
     <select id="goal" aria-label="Daily goal"><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="180">3 hours</option><option value="240">4 hours</option></select></section>
   <section><h2>Focus timer</h2><p id="clock" style="font-size:34px;margin:0 0 8px">25:00</p><button class="main" id="start">Start</button> <button id="reset">Reset</button><p class="mute" id="phase">25 minutes study, then 5 minutes break</p></section>
-  <section><h2>Continue watching</h2><div id="continue"></div></section>
-  <section><h2>Enrolled courses <span class="mute" id="count"></span></h2><div class="grid" id="enrolled"></div></section>
+  <h3>My courses <span class="mute" id="count"></span></h3><div class="grid" id="enrolled"></div>
 </div>
 <div id="courses" hidden>
   <section><h2>All courses</h2><input id="search" type="search" placeholder="Search courses by name..."><div class="grid" id="catalog"></div></section>
@@ -71,6 +81,7 @@ nav button.on{color:var(--acc);font-weight:700}nav button.on span{border:2px sol
   </section>
 </div>
 <div id="watch" class="off">
+  <p><button id="goback">‹ Back</button></p>
   <section><div class="video" id="frame"><div id="zoom"><div id="player"></div></div></div>
     <div class="zoombar">
       <button data-zoom="1" class="main">1x</button><button data-zoom="1.5">1.5x</button><button data-zoom="2">2x</button>
@@ -103,16 +114,20 @@ nav button.on{color:var(--acc);font-weight:700}nav button.on span{border:2px sol
     <div class="line"><span class="mute">Studying since</span><b id="since">-</b></div>
     <div class="line"><span class="mute">Courses completed</span><b id="finished">0</b></div>
     <div class="bars" id="bars"></div>
-    <form id="change" hidden><h3>Change passcode</h3><input id="newpass" type="password" placeholder="New passcode (8 or more)" minlength="8" autocomplete="new-password" required><button>Change</button></form>
+    <form id="change" hidden><h3>Change passcode</h3>
+      <input id="oldpass" type="password" placeholder="Old passcode" autocomplete="current-password" required>
+      <input id="newpass" type="password" placeholder="New passcode (8 or more)" minlength="8" autocomplete="new-password" required>
+      <input id="newpass2" type="password" placeholder="Repeat new passcode" minlength="8" autocomplete="new-password" required>
+      <button class="main">Change</button><p id="passmsg" class="mute" role="status"></p></form>
     <p><button id="export">Export a backup</button></p>
   </section>
   <section id="adminbox" hidden><h2>Admin: students</h2><p id="adminmsg" class="mute" role="status"></p><ul id="users"></ul></section>
 </div>
 </main>
 <nav>
-  <button data-tab="home" class="on"><span>🏠</span>Home</button>
-  <button data-tab="courses"><span>📖</span>Courses</button>
-  <button data-tab="profile"><span>👤</span>Profile</button>
+  <button data-tab="home" class="on">🏠 Home</button>
+  <button data-tab="courses">📖 Courses</button>
+  <button data-tab="profile">👤 Profile</button>
 </nav>
 <script>
 const KEY='studyroom';
@@ -224,7 +239,8 @@ function stats(){
   $('total').textContent=fmt(Object.values(days).reduce((a,b)=>a+b,0));
   const studied=i=>(days[dayKey(i)]||0)>=60;
   let i=studied(0)?0:1,n=0;while(studied(i)){n++;i++}
-  $('streak').textContent=n;
+  $('streak').textContent=$('homeStreak').textContent=n;
+  $('homeToday').textContent=fmt(days[dayKey()]||0);
   const week=[6,5,4,3,2,1,0].map(b=>{const d=new Date();d.setDate(d.getDate()-b);return{s:days[dayKey(b)]||0,n:d.toLocaleDateString('en',{weekday:'short'})}});
   const max=Math.max(60,...week.map(w=>w.s));
   $('bars').innerHTML=week.map(w=>`<div title="${fmt(w.s)}"><i style="height:${w.s/max*65}px"></i>${w.n}</div>`).join('');
@@ -240,7 +256,7 @@ function show(tab){
   for(const id of ['home','courses','profile'])$(id).hidden=id!==tab;
   $('watch').classList.toggle('off',tab!=='watch');
   if(tab!=='watch'&&ready&&!importing)player.pauseVideo();
-  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===(tab==='watch'?'courses':tab)));
   scrollTo(0,0);
 }
 
@@ -268,9 +284,15 @@ function unenroll(n){
 
 function open_(n){course=n;show('watch');render()}
 
+function tile(n){
+  const all=inCourse(n),done=all.filter(l=>l.done).length;
+  return el('button',{className:'tile',onclick:()=>open_(n)},el('img',{className:'cover',src:thumb(all[0].id),alt:''}),el('h3',{textContent:n}),el('div',{className:'mute',textContent:done+'/'+all.length+' done'}),el('progress',{max:all.length,value:done}));
+}
+
 function card(n){
   const all=inCourse(n),done=all.filter(l=>l.done).length,c=catalog.find(v=>v.name===n);
-  const cover=all.length?el('img',{className:'cover',src:thumb(all[0].id),alt:''}):el('div',{className:'cover',textContent:n.slice(0,2).toUpperCase()});
+  const first=all[0]?all[0].id:parse(c?.videos?.[0]?.url||'').id;
+  const cover=first?el('img',{className:'cover',src:thumb(first),alt:''}):el('div',{className:'cover',textContent:n.slice(0,2).toUpperCase()});
   const actions=el('div',{className:'actions'});
   if(all.length)actions.append(
     el('button',{textContent:'Unenroll',onclick:()=>unenroll(n)}),
@@ -291,12 +313,16 @@ function row(l){
 function render(){
   const names=mine();
   $('count').textContent=names.length;
-  $('enrolled').replaceChildren(...(names.length?names.map(card):[el('p',{className:'mute',textContent:'No courses yet. Open the Courses tab to add one.'})]));
+  $('enrolled').replaceChildren(...(names.length?names.map(tile):[el('p',{className:'mute',textContent:'No courses yet. Open the Courses tab to add one.'})]));
   const q=$('search').value.toLowerCase();
   const all=[...new Set([...catalog.map(c=>c.name),...names])].filter(n=>n.toLowerCase().includes(q));
   $('catalog').replaceChildren(...all.map(card));
   const recent=data.lectures.filter(l=>!l.deleted&&l.pos>0&&!l.done).sort((a,b)=>b.u-a.u)[0];
-  $('continue').replaceChildren(recent?el('ul',{},row(recent)):el('p',{className:'mute',textContent:'No video watched yet.'}));
+  $('continue').replaceChildren(el('div',{className:'hero'},
+    el('small',{textContent:recent?'CONTINUE WATCHING':'START STUDYING'}),
+    el('h2',{textContent:recent?recent.title:'Pick your first lecture'}),
+    el('div',{textContent:recent?recent.subject||'General':'Your progress will show here'}),
+    el('button',{textContent:recent?'▶ Play':'Browse courses',onclick:()=>recent?play(recent):show('courses')})));
   if(current)course=current.subject||'General';
   $('coursename').textContent=course||'';
   $('list').replaceChildren(...(course?inCourse(course).map(row):[]));
@@ -308,7 +334,8 @@ function render(){
 function account(){
   const inside=!!data.name;
   $('login').hidden=inside;$('change').hidden=!inside;$('logout').hidden=!inside;
-  $('who').textContent=data.name||'Guest';$('avatar').textContent=(data.name||'?')[0].toUpperCase();
+  $('who').textContent=data.name||'Guest';
+  $('hello').textContent=(data.name?'Hi, '+data.name[0].toUpperCase()+data.name.slice(1):'Hi there')+' 👋';$('avatar').textContent=(data.name||'?')[0].toUpperCase();
 }
 
 let adminFor='';
@@ -393,6 +420,7 @@ $('search').oninput=render;
 const theme=t=>document.documentElement.dataset.theme=t;
 let saved;try{saved=localStorage.getItem('theme')}catch(e){}
 theme(saved||(window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+$('goback').onclick=()=>show('courses');
 $('theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';theme(t);try{localStorage.setItem('theme',t)}catch(e){}};
 fetch('courses.json').then(r=>r.json()).then(j=>{if(Array.isArray(j)){catalog=j;render()}}).catch(()=>{});
 document.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>{
@@ -441,13 +469,15 @@ setInterval(()=>{
 },500);
 $('change').onsubmit=async e=>{
   e.preventDefault();
-  const newPass=$('newpass').value;
+  const oldPass=$('oldpass').value,newPass=$('newpass').value,say=t=>$('passmsg').textContent=t;
+  if(newPass!==$('newpass2').value){say('The new passcodes do not match.');return}
   try{
-    const r=await fetch('/api/password',{method:'POST',headers:{'content-type':'application/json','x-student':encodeURIComponent(data.name),'x-passcode':encodeURIComponent(data.pass)},body:JSON.stringify({newPass})});
+    // the server checks the old passcode before changing anything
+    const r=await fetch('/api/password',{method:'POST',headers:{'content-type':'application/json','x-student':encodeURIComponent(data.name),'x-passcode':encodeURIComponent(oldPass)},body:JSON.stringify({newPass})});
     const j=await r.json();
     if(!r.ok)throw new Error(j.error);
-    data.pass=newPass;save();$('newpass').value='';$('sync').textContent='Passcode changed. Log in again on your other devices.';
-  }catch(x){$('sync').textContent=x.message||'Could not change the passcode.'}
+    data.pass=newPass;save();$('change').reset();say('Passcode changed. Log in again on your other devices.');
+  }catch(x){say(x.message||'Could not change the passcode.')}
 };
 render();sync();
 // Installable app
