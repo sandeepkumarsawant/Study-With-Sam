@@ -99,8 +99,15 @@ export default async function handler(req, res) {
       FROM st_users u ORDER BY u.name`;
     const courses = await sql`SELECT name, links, category, hidden FROM st_courses ORDER BY sort, name`;
     const categories = (await sql`SELECT name FROM st_categories ORDER BY name`).map(c => c.name);
+    // Courses that users added themselves. If several share a name, take the fullest copy
+    const rows = await sql`SELECT COALESCE(NULLIF(subject, ''), 'General') AS name, student, json_agg(json_build_object('id', id, 'title', title)) AS items
+      FROM st_lectures WHERE NOT deleted AND length(subject) <= 60 AND COALESCE(NULLIF(subject, ''), 'General') NOT IN (SELECT name FROM st_courses) GROUP BY 1, 2`;
+    const best = new Map();
+    for (const r of rows) if (!best.has(r.name) || r.items.length > best.get(r.name).length) best.set(r.name, r.items);
+    const loose = [...best].sort(([a], [b]) => a.localeCompare(b)).map(([name, items]) => ({ name, count: items.length,
+      links: items.sort((a, b) => a.title.localeCompare(b.title, 'en', { numeric: true })).map(l => 'https://youtu.be/' + l.id).join('\n') }));
     const log = await sql`SELECT to_char(at AT TIME ZONE 'Asia/Kolkata', 'DD Mon HH24:MI') AS at, admin, action, target FROM st_log ORDER BY id DESC LIMIT 50`;
-    res.status(200).json({ users, courses, categories, log, detail, ...(await settings(sql)) });
+    res.status(200).json({ users, loose, courses, categories, log, detail, ...(await settings(sql)) });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Database error' });
