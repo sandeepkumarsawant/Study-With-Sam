@@ -2,7 +2,7 @@ import { db, auth, settings, goodPass } from './_db.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
-  const { action = 'list', name = '', newPass = '', value = '', links = '' } = req.body || {};
+  const { action = 'list', name = '', newPass = '', value = '', links = '', category = '' } = req.body || {};
   const target = String(name);
   try {
     const { sql } = await db();
@@ -10,13 +10,22 @@ export default async function handler(req, res) {
     if (!me) return;
     if (!me.admin) return res.status(403).json({ error: 'Admins only' });
     const fail = error => res.status(400).json({ error });
-    let detail;
-    if (['delete', 'block'].includes(action) && target === me.name) return fail('You cannot do that to yourself');
+    const set = (key, v) => sql`INSERT INTO st_settings (key, value) VALUES (${key}, ${v}) ON CONFLICT (key) DO UPDATE SET value = excluded.value`;
+    let detail, logAs = target;
+    // Blocking yourself or dropping your own admin role is refused, so one admin always remains
+    if (['delete', 'block', 'removeAdmin'].includes(action) && target === me.name) return fail('You cannot do that to yourself');
+
     if (action === 'reset') {
       if (!goodPass(newPass)) return fail('Passcode: 8 to 72 characters');
       await sql`UPDATE st_users SET pass = crypt(${newPass}, gen_salt('bf')) WHERE name = ${target}`;
     } else if (action === 'block' || action === 'unblock') {
       await sql`UPDATE st_users SET blocked = ${action === 'block'} WHERE name = ${target}`;
+    } else if (action === 'makeAdmin' || action === 'removeAdmin') {
+      await sql`UPDATE st_users SET admin = ${action === 'makeAdmin'} WHERE name = ${target}`;
+    } else if (action === 'approve' || action === 'revoke') {
+      await sql`UPDATE st_users SET can_add = ${action === 'approve'}, requested = false WHERE name = ${target}`;
+    } else if (action === 'reject') {
+      await sql`UPDATE st_users SET requested = false WHERE name = ${target}`;
     } else if (action === 'delete') {
       await sql.transaction([
         sql`DELETE FROM st_study WHERE student = ${target}`,
@@ -29,23 +38,69 @@ export default async function handler(req, res) {
       const courses = await sql`SELECT COALESCE(NULLIF(subject, ''), 'General') AS course, COUNT(*) FILTER (WHERE done) AS done, COUNT(*) AS total FROM st_lectures WHERE student = ${target} AND NOT deleted GROUP BY 1 ORDER BY 1`;
       detail = { name: target, days, courses };
     } else if (action === 'signup') {
-      await sql`INSERT INTO st_settings (key, value) VALUES ('signup', ${value === 'off' ? 'off' : 'on'}) ON CONFLICT (key) DO UPDATE SET value = excluded.value`;
+      logAs = value === 'off' ? 'off' : 'on';
+      await set('signup', logAs);
     } else if (action === 'announce') {
-      await sql`INSERT INTO st_settings (key, value) VALUES ('announcement', ${String(value).trim().slice(0, 300)}) ON CONFLICT (key) DO UPDATE SET value = excluded.value`;
+      logAs = String(value).trim().slice(0, 300);
+      await set('announcement', logAs);
+    } else if (action === 'aiLimit') {
+      const n = Number(value);
+      if (!Number.isInteger(n) || n < 0 || n > 200) return fail('AI limit: 0 to 200');
+      logAs = String(n);
+      await set('ai_limit', logAs);
+    } else if (action === 'addCategory') {
+      const c = target.trim().slice(0, 40);
+      if (!c || c === 'All' || c === 'Other') return fail('Choose another category name');
+      await sql`INSERT INTO st_categories (name) VALUES (${c}) ON CONFLICT (name) DO NOTHING`;
+    } else if (action === 'renameCategory') {
+      const c = String(value).trim().slice(0, 40);
+      if (!c || c === 'All' || c === 'Other') return fail('Choose another category name');
+      await sql.transaction([
+        sql`INSERT INTO st_categories (name) VALUES (${c}) ON CONFLICT (name) DO NOTHING`,
+        sql`UPDATE st_courses SET category = ${c} WHERE category = ${target}`,
+        sql`DELETE FROM st_categories WHERE name = ${target} AND name <> ${c}`
+      ]);
+      logAs = target + ' to ' + c;
+    } else if (action === 'deleteCategory') {
+      // Courses are kept and move to Other
+      await sql.transaction([
+        sql`UPDATE st_courses SET category = '' WHERE category = ${target}`,
+        sql`DELETE FROM st_categories WHERE name = ${target}`
+      ]);
     } else if (action === 'saveCourse') {
       const title = target.trim().slice(0, 60), text = String(links).trim();
       if (!title || !text.includes('youtu') || text.length > 20000) return fail('Add a course name and YouTube links');
-      await sql`INSERT INTO st_courses (name, links) VALUES (${title}, ${text}) ON CONFLICT (name) DO UPDATE SET links = excluded.links`;
+      const [{ n }] = await sql`SELECT COALESCE(MAX(sort), 0)::int + 1 AS n FROM st_courses`;
+      await sql`INSERT INTO st_courses (name, links, category, sort) VALUES (${title}, ${text}, ${String(category)}, ${n})
+        ON CONFLICT (name) DO UPDATE SET links = excluded.links, category = excluded.category`;
+      logAs = title;
     } else if (action === 'deleteCourse') {
       await sql`DELETE FROM st_courses WHERE name = ${target}`;
-    }
-    const users = await sql`SELECT u.name, u.fullname, u.admin, u.blocked,
+    } else if (action === 'hideCourse' || action === 'showCourse') {
+      await sql`UPDATE st_courses SET hidden = ${action === 'hideCourse'} WHERE name = ${target}`;
+    } else if (action === 'moveCourse') {
+      const all = await sql`SELECT name, category FROM st_courses ORDER BY sort, name`;
+      const step = Number(value) < 0 ? -1 : 1, i = all.findIndex(c => c.name === target);
+      let j = i + step;
+      while (i >= 0 && all[j] && all[j].category !== all[i].category) j += step;
+      if (i >= 0 && all[j]) {
+        [all[i], all[j]] = [all[j], all[i]];
+        await sql.transaction(all.map((c, k) => sql`UPDATE st_courses SET sort = ${k} WHERE name = ${c.name}`));
+      }
+    } else if (action !== 'list') return fail('Unknown action');
+
+    // Activity log: passcodes are never written to it
+    if (action !== 'list' && action !== 'detail') await sql`INSERT INTO st_log (admin, action, target) VALUES (${me.name}, ${action}, ${logAs})`;
+
+    const users = await sql`SELECT u.name, u.fullname, u.admin, u.blocked, u.can_add, u.requested,
       COALESCE((SELECT SUM(seconds) FROM st_study s WHERE s.student = u.name), 0) AS seconds,
       (SELECT MAX(to_date(day, 'YYYY-MM-DD'))::text FROM st_study s WHERE s.student = u.name) AS last,
       (SELECT COUNT(*) FROM st_lectures l WHERE l.student = u.name AND l.done AND NOT l.deleted) AS done
       FROM st_users u ORDER BY u.name`;
-    const courses = await sql`SELECT name, links FROM st_courses ORDER BY name`;
-    res.status(200).json({ users, courses, detail, ...(await settings(sql)) });
+    const courses = await sql`SELECT name, links, category, hidden FROM st_courses ORDER BY sort, name`;
+    const categories = (await sql`SELECT name FROM st_categories ORDER BY name`).map(c => c.name);
+    const log = await sql`SELECT to_char(at AT TIME ZONE 'Asia/Kolkata', 'DD Mon HH24:MI') AS at, admin, action, target FROM st_log ORDER BY id DESC LIMIT 50`;
+    res.status(200).json({ users, courses, categories, log, detail, ...(await settings(sql)) });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Database error' });

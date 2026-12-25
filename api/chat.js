@@ -1,6 +1,4 @@
-import { db, auth } from './_db.js';
-
-const LIMIT = 15; // questions per user per day
+import { db, auth, settings } from './_db.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
@@ -15,10 +13,12 @@ export default async function handler(req, res) {
     if (!user) return;
     const key = process.env.GEMINI_API_KEY;
     if (!key) return res.status(503).json({ error: 'AI is not set up yet' });
+    const limit = (await settings(sql)).aiLimit; // set by the admin, 0 switches AI off
+    if (!limit) return res.status(403).json({ error: 'AI is switched off' });
     // Counted on the server so it cannot be reset from the browser
     const [row] = await sql`INSERT INTO st_chat (student, day, n) VALUES (${user.name}, (now() AT TIME ZONE 'Asia/Kolkata')::date, 1)
       ON CONFLICT (student, day) DO UPDATE SET n = st_chat.n + 1 RETURNING n`;
-    if (row.n > LIMIT) return res.status(429).json({ error: 'You have used today\'s questions. Come back tomorrow.' });
+    if (row.n > limit) return res.status(429).json({ error: 'You have used today\'s questions. Come back tomorrow.' });
     const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
@@ -34,7 +34,7 @@ export default async function handler(req, res) {
       return res.status(502).json({ error: r.status === 429 ? 'The free AI limit is used up for now. Try later.' : `AI error ${r.status}` });
     }
     const answer = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
-    res.status(200).json({ answer: answer || 'No answer. Try asking in another way.', left: LIMIT - row.n });
+    res.status(200).json({ answer: answer || 'No answer. Try asking in another way.', left: limit - row.n });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Server error' });
