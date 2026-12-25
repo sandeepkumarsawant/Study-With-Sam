@@ -59,6 +59,8 @@ textarea{width:100%;font:inherit;padding:10px 14px;border-radius:16px;border:1px
 #askname form{background:var(--page);border-radius:22px;padding:20px;width:100%;max-width:360px}
 .notice{border-radius:18px;padding:12px 16px;margin-bottom:14px;background:#fde68a;color:#422006;font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#users li{flex-wrap:wrap}#detail{margin:8px 0;white-space:pre-line}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dash div{background:var(--soft);border-radius:16px;padding:10px;text-align:center}.dash b{display:block;font-size:22px}
+#users button,#courselist button,#catlist button,#requests button{padding:6px 10px;font-size:13px}#users li,#courselist li,#catlist li,#requests li{flex-wrap:wrap}#users li .t,#courselist li .t,#requests li .t{flex:1 0 100%}#log{max-height:220px;overflow:auto}
 nav{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:520px;margin:auto;display:flex;justify-content:space-around;border-radius:32px;padding:8px;background:var(--nav);z-index:5}
 nav button{background:none;border:0;padding:10px 8px;font-size:13px;white-space:nowrap}
 #chat{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
@@ -79,8 +81,9 @@ nav button{background:none;border:0;padding:10px 8px;font-size:13px;white-space:
   <h3>My courses <span class="mute" id="count"></span></h3><div class="grid" id="enrolled"></div>
 </div>
 <div id="courses" hidden>
-  <section><h2>All courses</h2><input id="search" type="search" placeholder="Search courses by name..."><div class="grid" id="catalog"></div></section>
-  <section><h2>Add your own</h2>
+  <section><h2>All courses</h2><input id="search" type="search" placeholder="Search courses by name..."><div class="row" id="chips"></div><div id="catalog"></div></section>
+  <section id="needaccess"><h2>Add your own playlist</h2><p class="mute" id="accesstext"></p><button class="main" id="request">Request access</button></section>
+  <section id="ownbox" hidden><h2>Add your own</h2>
     <form id="add">
       <input id="url" type="url" placeholder="YouTube video or playlist link" required>
       <input id="subject" type="text" placeholder="Course name">
@@ -139,14 +142,19 @@ nav button{background:none;border:0;padding:10px 8px;font-size:13px;white-space:
     <p><button id="export">Export a backup</button></p>
   </section>
   <div id="adminbox" hidden>
-  <section><h2>Admin: students</h2><p id="adminmsg" class="mute" role="status"></p>
+  <section><h2>Admin: dashboard</h2><p id="adminmsg" class="mute" role="status"></p><div class="dash" id="dash"></div></section>
+  <section><h2>Playlist requests</h2><ul id="requests"></ul></section>
+  <section><h2>Students</h2>
     <input id="find" type="search" placeholder="Search students...">
-    <div class="row"><button id="signuptoggle"></button><button id="csv">Download CSV</button></div>
+    <div class="row"><button id="signuptoggle"></button><button id="inactive">Inactive 7+ days</button><button id="csv">Download CSV</button></div>
     <ul id="users"></ul><div id="detail" class="mute"></div></section>
-  <section><h2>Admin: announcement</h2><textarea id="notice" rows="2" maxlength="300" placeholder="Message for everyone (leave empty to remove)"></textarea><button class="main" id="publish">Publish</button></section>
-  <section><h2>Admin: courses</h2>
-    <form id="courseform"><input id="cname" placeholder="Course name" maxlength="60" required><textarea id="clinks" rows="4" placeholder="Paste a playlist link, or video links one per line" required></textarea><button class="main">Save course</button></form>
+  <section><h2>Categories</h2><form id="catform" class="row"><input id="catname" placeholder="New category, e.g. CSE 3rd Sem" maxlength="40" required><button class="main">Create</button></form><ul id="catlist"></ul></section>
+  <section><h2>Courses</h2>
+    <form id="courseform"><input id="cname" placeholder="Course name" maxlength="60" required><select id="ccat" aria-label="Category" style="width:100%;margin-bottom:8px"></select><textarea id="clinks" rows="4" placeholder="Paste a playlist link, or video links one per line (top line shows first)" required></textarea><button class="main">Save course</button></form>
     <ul id="courselist"></ul></section>
+  <section><h2>Announcement</h2><textarea id="notice" rows="2" maxlength="300" placeholder="Message for everyone (leave empty to remove)"></textarea><button class="main" id="publish">Publish</button></section>
+  <section><h2>AI limit</h2><p class="mute">Questions per student per day. 0 switches AI off.</p><form id="aiform" class="row"><input id="ailimit" type="number" min="0" max="200" required><button class="main">Save</button></form></section>
+  <section><h2>Activity log</h2><div id="log" class="mute"></div></section>
   </div>
 </div>
 </main>
@@ -208,6 +216,7 @@ function play(l){
 
 $('add').onsubmit=e=>{
   e.preventDefault();
+  if(!data.canAdd){$('msg').textContent='Ask your admin for access first.';return}
   const {id,list}=parse($('url').value.trim()),subject=$('subject').value.trim();
   if(list&&ready){
     importing={subject,tries:0};current=null;
@@ -275,10 +284,14 @@ function stats(){
   $('bars').innerHTML=week.map(w=>`<div title="${fmt(w.s)}"><i style="height:${w.s/max*65}px"></i>${w.n}</div>`).join('');
 }
 
-let catalog=[],course=null;
+let catalog=[],categories=[],chosenCat='All',course=null;
 const el=(tag,props={},...kids)=>{const e=document.createElement(tag);Object.assign(e,props);e.append(...kids);return e};
 const thumb=id=>'https://i.ytimg.com/vi/'+encodeURIComponent(id)+'/mqdefault.jpg';
-const inCourse=n=>data.lectures.filter(l=>!l.deleted&&(l.subject||'General')===n);
+const inCourse=n=>{
+  const order=(catalog.find(c=>c.name===n)?.videos||[]).map(v=>parse(v.url).id);
+  const at=l=>{const i=order.indexOf(l.id);return i<0?order.length:i};
+  return data.lectures.filter(l=>!l.deleted&&(l.subject||'General')===n).sort((a,b)=>at(a)-at(b));
+};
 const mine=()=>[...new Set(data.lectures.filter(l=>!l.deleted).map(l=>l.subject||'General'))].sort();
 
 function show(tab){
@@ -327,6 +340,7 @@ function card(n){
     el('button',{textContent:'Unenroll',onclick:()=>unenroll(n)}),
     el('button',{className:'main',textContent:'Open',onclick:()=>open_(n)}));
   else actions.append(el('button',{className:'main',textContent:'Enroll',onclick:()=>enroll(c)}));
+  if(all.length&&c?.playlist)actions.append(el('button',{textContent:'Update',onclick:()=>enroll(c)}));
   const body=el('div',{className:'body'},el('h3',{textContent:n}),actions);
   if(all.length)body.append(el('div',{className:'mute',textContent:`${done}/${all.length} lectures done - ${Math.round(done/all.length*100)}%`}),el('progress',{max:all.length,value:done}));
   return el('div',{className:'card'},cover,body);
@@ -345,7 +359,13 @@ function render(){
   $('enrolled').replaceChildren(...(names.length?names.map(tile):[el('p',{className:'mute',textContent:'No courses yet. Open the Courses tab to add one.'})]));
   const q=$('search').value.toLowerCase();
   const all=[...new Set([...catalog.map(c=>c.name),...names])].filter(n=>n.toLowerCase().includes(q));
-  $('catalog').replaceChildren(...all.map(card));
+  const catOf=n=>{const c=catalog.find(v=>v.name===n)?.category;return categories.includes(c)?c:'Other'};
+  const used=[...categories,'Other'].filter(k=>all.some(n=>catOf(n)===k));
+  if(chosenCat!=='All'&&chosenCat!=='Other'&&!categories.includes(chosenCat))chosenCat='All';
+  $('chips').hidden=!categories.length;
+  $('chips').replaceChildren(...['All',...categories,'Other'].map(k=>el('button',{type:'button',textContent:k,className:k===chosenCat?'main':'',onclick:()=>{chosenCat=k;render()}})));
+  const shown=used.filter(k=>chosenCat==='All'||k===chosenCat);
+  $('catalog').replaceChildren(...(shown.length?shown.map(k=>el('div',{},el('h3',{textContent:categories.length?k:''}),el('div',{className:'grid'},...all.filter(n=>catOf(n)===k).map(card)))):[el('p',{className:'mute',textContent:'No courses here yet.'})]));
   const recent=data.lectures.filter(l=>!l.deleted&&l.pos>0&&!l.done).sort((a,b)=>b.u-a.u)[0];
   $('continue').replaceChildren(el('div',{className:'hero'},
     el('small',{textContent:recent?'CONTINUE WATCHING':'START STUDYING'}),
@@ -361,7 +381,10 @@ function render(){
 }
 
 function account(){
-  const inside=!!data.name;
+  const inside=!!data.name,waiting=data.requested||data.pendingRequest;
+  $('ownbox').hidden=!data.canAdd;$('needaccess').hidden=!!data.canAdd;
+  $('request').hidden=!inside||waiting;
+  $('accesstext').textContent=!inside?'Log in on the Profile tab to ask for access.':waiting?'Request sent. Waiting for the admin to approve.':'Adding your own videos needs the admin\'s approval.';
   $('login').hidden=inside;$('change').hidden=!inside;$('logout').hidden=!inside;
   $('who').textContent=data.fullname||data.name||'Guest';
   $('askname').hidden=!(inside&&data.fullname===''&&!data.pendingName);
@@ -382,7 +405,7 @@ async function sync(){
   try{
     const study=Object.entries(data.mine).filter(([k,s])=>s!==data.acked[k]).map(([k,s])=>{const [day,id]=k.split('|');return{day,id,seconds:s}});
     const lectures=data.lectures.filter(l=>sent[l.id]!==l.u).map(l=>({...l}));
-    const r=await fetch('/api/sync',{method:'POST',headers:{'content-type':'application/json','x-student':encodeURIComponent(data.name),'x-passcode':encodeURIComponent(data.pass)},body:JSON.stringify({device:data.device,lectures,study,fullname:data.pendingName})});
+    const r=await fetch('/api/sync',{method:'POST',headers:{'content-type':'application/json','x-student':encodeURIComponent(data.name),'x-passcode':encodeURIComponent(data.pass)},body:JSON.stringify({device:data.device,lectures,study,fullname:data.pendingName,requestAccess:data.pendingRequest})});
     if(!r.ok)throw new Error(r.status===401?'Wrong name or passcode.':r.status===403?'Account blocked. Ask your admin.':'Server error '+r.status+'.');
     const j=await r.json();
     for(const s of study)data.acked[s.day+'|'+s.id]=s.seconds;
@@ -393,6 +416,7 @@ async function sync(){
       else if(n.u>l.u){Object.assign(l,n);sent[n.id]=n.u}
     }
     data.days=j.days;data.watched=j.watched;
+    data.canAdd=j.me.canAdd;data.requested=j.me.requested;delete data.pendingRequest;
     data.fullname=j.me.fullname;if(data.fullname)delete data.pendingName;
     save();render();
     if($('adminbox').hidden&&adminFor!==data.name){adminFor=data.name;admin()}
@@ -421,7 +445,9 @@ $('signup').onclick=async()=>{
   }catch(e){$('sync').textContent=e.message}
   $('signup').disabled=false;
 };
-let adminData=null;
+let adminData=null,onlyInactive=false;
+const btn=(textContent,onclick)=>el('button',{type:'button',textContent,onclick});
+const isoDay=(back=0)=>{const d=new Date();d.setDate(d.getDate()-back);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 async function admin(body={}){
   if(!data.name||!data.pass)return;
   try{
@@ -430,33 +456,55 @@ async function admin(body={}){
     if(!r.ok){if(r.status===403)$('adminbox').hidden=true;else $('adminmsg').textContent=j.error;return}
     adminData=j;$('adminbox').hidden=false;
     if(document.activeElement!==$('notice'))$('notice').value=j.announcement;
+    if(document.activeElement!==$('ailimit'))$('ailimit').value=j.aiLimit;
     drawAdmin();
-    $('adminmsg').textContent=(body.action&&body.action!=='detail'?'Done. ':'')+j.users.length+' accounts';
+    $('adminmsg').textContent=body.action&&body.action!=='detail'?'Done.':'';
     if(j.detail)$('detail').textContent=j.detail.name+'\nCourses:\n'+(j.detail.courses.map(c=>`${c.course}: ${c.done}/${c.total}`).join('\n')||'none')+'\nRecent days:\n'+(j.detail.days.map(d=>`${d.day}: ${fmt(Number(d.seconds))}`).join('\n')||'none');
     if(body.action&&body.action!=='detail')loadPublic();
     return true;
   }catch(e){$('adminmsg').textContent='Could not load the admin panel.'}
 }
+const line=(title,sub,...buttons)=>el('li',{},el('div',{className:'t'},title,el('div',{className:'mute',textContent:sub})),...buttons);
 function drawAdmin(){
-  const q=$('find').value.toLowerCase(),btn=(textContent,onclick)=>el('button',{textContent,onclick});
+  const {users,courses,categories,log}=adminData,q=$('find').value.toLowerCase();
+  const asked=users.filter(u=>u.requested),students=users.filter(u=>!u.admin);
+  $('dash').replaceChildren(...[[students.length,'students'],[students.filter(u=>u.last===isoDay()).length,'active today'],[(users.reduce((a,u)=>a+Number(u.seconds),0)/3600).toFixed(1),'study hours'],[asked.length,'requests']].map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
+  $('requests').replaceChildren(...(asked.length?asked.map(u=>line(u.fullname||u.name,'@'+u.name+' wants to add playlists',btn('Approve',()=>admin({action:'approve',name:u.name})),btn('Reject',()=>admin({action:'reject',name:u.name})))):[el('p',{className:'mute',textContent:'No pending requests.'})]));
   $('signuptoggle').textContent='Sign-up: '+(adminData.signup?'ON':'OFF');
-  $('users').replaceChildren(...adminData.users.filter(u=>(u.name+' '+u.fullname).toLowerCase().includes(q)).map(u=>{
-    const li=el('li',{},el('div',{className:'t',onclick:()=>admin({action:'detail',name:u.name})},(u.fullname||u.name)+(u.admin?' (admin)':'')+(u.blocked?' (blocked)':''),el('div',{className:'mute',textContent:`@${u.name} \u00b7 ${fmt(Number(u.seconds))}, ${u.done} done, last: ${u.last||'never'}`})));
+  $('inactive').className=onlyInactive?'main':'';
+  const shown=users.filter(u=>(u.name+' '+u.fullname).toLowerCase().includes(q)&&(!onlyInactive||(!u.admin&&(!u.last||u.last<=isoDay(7)))));
+  $('users').replaceChildren(...shown.map(u=>{
+    const act=(label,action,ask)=>btn(label,()=>{if(!ask||confirm(ask))admin({action,name:u.name})});
+    const li=line((u.fullname||u.name)+(u.admin?' (admin)':'')+(u.blocked?' (blocked)':''),`@${u.name} \u00b7 ${fmt(Number(u.seconds))}, ${u.done} done, last: ${u.last||'never'}`);
+    li.firstChild.onclick=()=>admin({action:'detail',name:u.name});
     li.append(btn('Reset',()=>{const p=prompt('New passcode for '+u.name);if(p)admin({action:'reset',name:u.name,newPass:p})}));
+    if(!u.admin)li.append(u.can_add?act('Remove playlist access','revoke'):act('Allow playlists','approve'));
     if(u.name!==data.name)li.append(
-      btn(u.blocked?'Unblock':'Block',()=>admin({action:u.blocked?'unblock':'block',name:u.name})),
-      btn('Remove',()=>{if(confirm('Remove '+u.name+' and all their records?'))admin({action:'delete',name:u.name})}));
+      u.admin?act('Remove admin','removeAdmin','Remove admin rights from '+u.name+'?'):act('Make admin','makeAdmin','Give '+u.name+' full admin control?'),
+      act(u.blocked?'Unblock':'Block',u.blocked?'unblock':'block'),
+      act('Remove','delete','Remove '+u.name+' and all their records?'));
     return li;
   }));
-  $('courselist').replaceChildren(...adminData.courses.map(c=>el('li',{},
-    el('div',{className:'t',textContent:c.name}),
-    btn('Edit',()=>{$('cname').value=c.name;$('clinks').value=c.links;$('cname').focus()}),
+  $('catlist').replaceChildren(...categories.map(c=>line(c,courses.filter(x=>x.category===c).length+' courses',
+    btn('Rename',()=>{const v=prompt('New name for '+c,c);if(v&&v!==c)admin({action:'renameCategory',name:c,value:v})}),
+    btn('Delete',()=>{if(confirm('Delete '+c+'? Its courses move to Other.'))admin({action:'deleteCategory',name:c})}))));
+  const chosen=$('ccat').value;
+  $('ccat').replaceChildren(el('option',{value:'',textContent:'No category (Other)'}),...categories.map(c=>el('option',{value:c,textContent:c})));
+  $('ccat').value=categories.includes(chosen)?chosen:'';
+  $('courselist').replaceChildren(...courses.map(c=>line(c.name,(c.category||'Other')+(c.hidden?' \u00b7 hidden':''),
+    btn('\u25b2',()=>admin({action:'moveCourse',name:c.name,value:-1})),btn('\u25bc',()=>admin({action:'moveCourse',name:c.name,value:1})),
+    btn(c.hidden?'Publish':'Hide',()=>admin({action:c.hidden?'showCourse':'hideCourse',name:c.name})),
+    btn('Edit',()=>{$('cname').value=c.name;$('clinks').value=c.links;$('ccat').value=c.category;$('cname').focus()}),
     btn('Delete',()=>{if(confirm('Delete the course '+c.name+'?'))admin({action:'deleteCourse',name:c.name})}))));
+  $('log').replaceChildren(...(log.length?log.map(x=>el('div',{textContent:`${x.at} \u00b7 ${x.admin}: ${x.action} ${x.target}`})):[el('div',{textContent:'Nothing yet.'})]));
 }
 $('find').oninput=()=>adminData&&drawAdmin();
+$('inactive').onclick=()=>{onlyInactive=!onlyInactive;drawAdmin()};
 $('signuptoggle').onclick=()=>admin({action:'signup',value:adminData.signup?'off':'on'});
 $('publish').onclick=()=>admin({action:'announce',value:$('notice').value});
-$('courseform').onsubmit=async e=>{e.preventDefault();if(await admin({action:'saveCourse',name:$('cname').value,links:$('clinks').value}))$('courseform').reset()};
+$('aiform').onsubmit=e=>{e.preventDefault();admin({action:'aiLimit',value:$('ailimit').value})};
+$('catform').onsubmit=async e=>{e.preventDefault();if(await admin({action:'addCategory',name:$('catname').value}))$('catform').reset()};
+$('courseform').onsubmit=async e=>{e.preventDefault();if(await admin({action:'saveCourse',name:$('cname').value,links:$('clinks').value,category:$('ccat').value}))$('courseform').reset()};
 $('csv').onclick=()=>{
   // a leading quote stops spreadsheet apps treating a name as a formula
   const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
@@ -493,14 +541,16 @@ async function loadPublic(){
     const j=await r.json();
     adminCourses=j.courses.map(c=>{
       const urls=c.links.split(/\s+/).filter(Boolean),playlist=urls.find(u=>parse(u).list);
-      return{name:c.name,playlist,videos:urls.filter(u=>!parse(u).list).map(url=>({url}))};
+      return{name:c.name,category:c.category,playlist,videos:urls.filter(u=>!parse(u).list).map(url=>({url}))};
     });
+    categories=j.categories||[];
     $('announce').textContent=j.announcement;$('announce').hidden=!j.announcement;
     $('signup').hidden=$('full').hidden=!j.signup;
     merge();
   }catch(e){}
 }
 document.querySelector('[data-tab=profile]').addEventListener('click',()=>admin());
+$('request').onclick=()=>{data.pendingRequest=true;save();account();sync()};
 $('logout').onclick=async()=>{
   await sync();
   const pending=Object.entries(data.mine).some(([k,s])=>s!==data.acked[k]);
