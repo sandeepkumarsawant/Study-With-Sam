@@ -18,7 +18,7 @@ async function allowed(sql, student, lectures) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
-  const { device, lectures = [], study = [], fullname, requestAccess } = req.body || {};
+  const { device, lectures = [], study = [], fullname, requestAccess, avatarV } = req.body || {};
   if (typeof device !== 'string' || !Array.isArray(lectures) || !Array.isArray(study)) return res.status(400).end();
   try {
     const { sql } = await db();
@@ -34,6 +34,10 @@ export default async function handler(req, res) {
       user.requested = true;
     }
     const keep = user.admin || user.can_add ? lectures : await allowed(sql, student, lectures);
+    // The photo is sent only when this device does not have the latest one
+    const [pic] = await sql`SELECT avatar_v FROM st_users WHERE name = ${student}`;
+    const photo = { avatarV: Number(pic.avatar_v) };
+    if (photo.avatarV !== Number(avatarV || 0)) photo.avatar = (await sql`SELECT avatar FROM st_users WHERE name = ${student}`)[0].avatar;
     const writes = [
       ...keep.map(l => sql`
         INSERT INTO st_lectures (student, id, subject, title, pos, done, deleted, updated)
@@ -52,7 +56,7 @@ export default async function handler(req, res) {
       sql`SELECT lecture_id AS k, SUM(seconds) AS s FROM st_study WHERE student = ${student} GROUP BY lecture_id`
     ]);
     const toMap = r => Object.fromEntries(r.map(x => [x.k, Number(x.s)]));
-    res.status(200).json({ me: { fullname: user.fullname, admin: user.admin, canAdd: user.admin || user.can_add, requested: user.requested }, lectures: rows.map(l => ({ ...l, u: Number(l.u) })), days: toMap(days), watched: toMap(watched) });
+    res.status(200).json({ me: { fullname: user.fullname, admin: user.admin, canAdd: user.admin || user.can_add, requested: user.requested, ...photo }, lectures: rows.map(l => ({ ...l, u: Number(l.u) })), days: toMap(days), watched: toMap(watched) });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Database error' });

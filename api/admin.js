@@ -92,7 +92,7 @@ export default async function handler(req, res) {
     // Activity log: passcodes are never written to it
     if (action !== 'list' && action !== 'detail') await sql`INSERT INTO st_log (admin, action, target) VALUES (${me.name}, ${action}, ${logAs})`;
 
-    const users = await sql`SELECT u.name, u.fullname, u.admin, u.blocked, u.can_add, u.requested,
+    const users = await sql`SELECT u.name, u.fullname, u.avatar, u.admin, u.blocked, u.can_add, u.requested,
       COALESCE((SELECT SUM(seconds) FROM st_study s WHERE s.student = u.name), 0) AS seconds,
       (SELECT MAX(to_date(day, 'YYYY-MM-DD'))::text FROM st_study s WHERE s.student = u.name) AS last,
       (SELECT COUNT(*) FROM st_lectures l WHERE l.student = u.name AND l.done AND NOT l.deleted) AS done

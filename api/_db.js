@@ -19,6 +19,8 @@ async function setup(sql) {
   await sql`ALTER TABLE st_courses ADD COLUMN IF NOT EXISTS sort int NOT NULL DEFAULT 0`;
   await sql`CREATE TABLE IF NOT EXISTS st_categories (name text PRIMARY KEY)`;
   await sql`CREATE TABLE IF NOT EXISTS st_log (id serial PRIMARY KEY, at timestamptz NOT NULL DEFAULT now(), admin text NOT NULL, action text NOT NULL, target text NOT NULL)`;
+  await sql`ALTER TABLE st_users ADD COLUMN IF NOT EXISTS avatar text NOT NULL DEFAULT ''`;
+  await sql`ALTER TABLE st_users ADD COLUMN IF NOT EXISTS avatar_v bigint NOT NULL DEFAULT 0`;
   await sql`CREATE TABLE IF NOT EXISTS st_settings (key text PRIMARY KEY, value text NOT NULL)`;
 }
 
