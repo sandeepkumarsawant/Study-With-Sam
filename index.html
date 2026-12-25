@@ -60,7 +60,7 @@ textarea{width:100%;font:inherit;padding:10px 14px;border-radius:16px;border:1px
 .notice{border-radius:18px;padding:12px 16px;margin-bottom:14px;background:#fde68a;color:#422006;font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#users li{flex-wrap:wrap}#detail{margin:8px 0;white-space:pre-line}
 .dash{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dash div{background:var(--soft);border-radius:16px;padding:10px;text-align:center}.dash b{display:block;font-size:22px}
-#users button,#courselist button,#catlist button,#requests button{padding:6px 10px;font-size:13px}#users li,#courselist li,#catlist li,#requests li{flex-wrap:wrap}#users li .t,#courselist li .t,#requests li .t{flex:1 0 100%}#log{max-height:220px;overflow:auto}
+#users button,#courselist button,#catlist button,#requests button{padding:6px 10px;font-size:13px}#users li,#courselist li,#catlist li,#requests li,#loose li{flex-wrap:wrap}#loose button{padding:6px 10px;font-size:13px}#users li .t,#courselist li .t,#requests li .t{flex:1 0 100%}#log{max-height:220px;overflow:auto}
 #avatar{overflow:hidden;flex:none}#avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 img.pic{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none;vertical-align:middle;margin-right:6px}
 #users li img.pic+.t{flex:1 0 calc(100% - 50px)}
@@ -155,7 +155,8 @@ nav button{background:none;border:0;padding:10px 8px;font-size:13px;white-space:
   <section><h2>Categories</h2><form id="catform" class="row"><input id="catname" placeholder="New category, e.g. CSE 3rd Sem" maxlength="40" required><button class="main">Create</button></form><ul id="catlist"></ul></section>
   <section><h2>Courses</h2>
     <form id="courseform"><input id="cname" placeholder="Course name" maxlength="60" required><select id="ccat" aria-label="Category" style="width:100%;margin-bottom:8px"></select><textarea id="clinks" rows="4" placeholder="Paste a playlist link, or video links one per line (top line shows first)" required></textarea><button class="main">Save course</button></form>
-    <ul id="courselist"></ul></section>
+    <ul id="courselist"></ul>
+    <h3>Added by users</h3><p class="mute">Not in any category yet. Tap Set category, choose one, then Save course.</p><ul id="loose"></ul></section>
   <section><h2>Announcement</h2><textarea id="notice" rows="2" maxlength="300" placeholder="Message for everyone (leave empty to remove)"></textarea><button class="main" id="publish">Publish</button></section>
   <section><h2>AI limit</h2><p class="mute">Questions per student per day. 0 switches AI off.</p><form id="aiform" class="row"><input id="ailimit" type="number" min="0" max="200" required><button class="main">Save</button></form></section>
   <section><h2>Activity log</h2><div id="log" class="mute"></div></section>
@@ -498,7 +499,7 @@ async function admin(body={}){
 }
 const line=(title,sub,...buttons)=>el('li',{},el('div',{className:'t'},title,el('div',{className:'mute',textContent:sub})),...buttons);
 function drawAdmin(){
-  const {users,courses,categories,log}=adminData,q=$('find').value.toLowerCase();
+  const {users,courses,categories,log,loose}=adminData,q=$('find').value.toLowerCase();
   const asked=users.filter(u=>u.requested),students=users.filter(u=>!u.admin);
   $('dash').replaceChildren(...[[students.length,'students'],[students.filter(u=>u.last===isoDay()).length,'active today'],[(users.reduce((a,u)=>a+Number(u.seconds),0)/3600).toFixed(1),'study hours'],[asked.length,'requests']].map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
   $('requests').replaceChildren(...(asked.length?asked.map(u=>line(u.fullname||u.name,'@'+u.name+' wants to add playlists',btn('Approve',()=>admin({action:'approve',name:u.name})),btn('Reject',()=>admin({action:'reject',name:u.name})))):[el('p',{className:'mute',textContent:'No pending requests.'})]));
@@ -529,6 +530,9 @@ function drawAdmin(){
     btn(c.hidden?'Publish':'Hide',()=>admin({action:c.hidden?'showCourse':'hideCourse',name:c.name})),
     btn('Edit',()=>{$('cname').value=c.name;$('clinks').value=c.links;$('ccat').value=c.category;$('cname').focus()}),
     btn('Delete',()=>{if(confirm('Delete the course '+c.name+'?'))admin({action:'deleteCourse',name:c.name})}))));
+  $('loose').replaceChildren(...(loose.length?loose.map(c=>line(c.name,c.count+' lectures',btn('Set category',()=>{
+    $('cname').value=c.name;$('clinks').value=c.links;$('ccat').value='';$('courseform').scrollIntoView({behavior:'smooth'});$('ccat').focus({preventScroll:true});
+  }))):[el('p',{className:'mute',textContent:'None.'})]));
   $('log').replaceChildren(...(log.length?log.map(x=>el('div',{textContent:`${x.at} \u00b7 ${x.admin}: ${x.action} ${x.target}`})):[el('div',{textContent:'Nothing yet.'})]));
 }
 $('find').oninput=()=>adminData&&drawAdmin();
