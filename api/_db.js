@@ -27,6 +27,15 @@ async function setup(sql) {
   await sql`ALTER TABLE st_users ADD COLUMN IF NOT EXISTS grace int NOT NULL DEFAULT 0`;
   await sql`ALTER TABLE st_lectures ADD COLUMN IF NOT EXISTS seen int NOT NULL DEFAULT 0`;
   await sql`CREATE TABLE IF NOT EXISTS st_certs (id text PRIMARY KEY, student text NOT NULL, course text NOT NULL, fullname text NOT NULL, at timestamptz NOT NULL DEFAULT now(), UNIQUE (student, course))`;
+  await sql`ALTER TABLE st_users ADD COLUMN IF NOT EXISTS q1 int`;
+  await sql`ALTER TABLE st_users ADD COLUMN IF NOT EXISTS q2 int`;
+  await sql`ALTER TABLE st_users ADD COLUMN IF NOT EXISTS a1 text NOT NULL DEFAULT ''`;
+  await sql`ALTER TABLE st_users ADD COLUMN IF NOT EXISTS a2 text NOT NULL DEFAULT ''`;
+  await sql`ALTER TABLE st_users ADD COLUMN IF NOT EXISTS fails int NOT NULL DEFAULT 0`;
+  await sql`ALTER TABLE st_users ADD COLUMN IF NOT EXISTS locked_until timestamptz`;
+  await sql`ALTER TABLE st_users ADD COLUMN IF NOT EXISTS reset_req boolean NOT NULL DEFAULT false`;
+  await sql`CREATE TABLE IF NOT EXISTS st_orders (id serial PRIMARY KEY, student text NOT NULL, plan text NOT NULL, utr text NOT NULL UNIQUE, status text NOT NULL DEFAULT 'pending', at timestamptz NOT NULL DEFAULT now())`;
+  await sql`CREATE TABLE IF NOT EXISTS st_contact (student text NOT NULL, day date NOT NULL, n int NOT NULL, PRIMARY KEY (student, day))`;
   await sql`CREATE TABLE IF NOT EXISTS st_settings (key text PRIMARY KEY, value text NOT NULL)`;
 }
 
@@ -43,11 +52,11 @@ export async function auth(req, res, sql) {
     name = decodeURIComponent(req.headers['x-student'] || '').trim().toLowerCase();
     pass = decodeURIComponent(req.headers['x-passcode'] || '');
   } catch {}
-  const [user] = await sql`SELECT name, fullname, admin, blocked, can_add, requested, ai_custom, grace,
+  const [user] = await sql`SELECT name, fullname, admin, blocked, can_add, requested, ai_custom, grace, a1 <> '' AS secured,
     CASE WHEN admin THEN 'pro' WHEN plan_until > now() THEN plan ELSE '' END AS plan,
     CASE WHEN NOT admin AND plan_until > now() THEN to_char(plan_until AT TIME ZONE 'Asia/Kolkata', 'DD Mon YYYY') ELSE '' END AS until
     FROM st_users WHERE name = ${name} AND pass = crypt(${pass}, pass)`;
-  if (!user) { res.status(401).json({ error: 'Wrong name or passcode' }); return null; }
+  if (!user) { res.status(401).json({ error: 'Wrong name or password' }); return null; }
   if (user.blocked) { res.status(403).json({ error: 'Account blocked' }); return null; }
   return user;
 }
@@ -71,6 +80,23 @@ export async function quota(sql, user) {
   const [row] = await sql`SELECT n FROM st_chat WHERE student = ${user.name} AND day = (now() AT TIME ZONE 'Asia/Kolkata')::date`;
   const grace = Number(user.grace) || 0;
   return { off: false, base, reward, grace, left: Math.max(0, base + reward - (row?.n || 0)) + grace };
+}
+
+// Security answers ignore capital letters and extra spaces
+export const answer = v => String(v || '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 60);
+export const goodQuestions = b => [b.q1, b.q2].every(q => Number.isInteger(Number(q)) && q !== '' && Number(q) >= 0 && Number(q) < 6)
+  && Number(b.q1) !== Number(b.q2) && answer(b.a1).length >= 2 && answer(b.a2).length >= 2;
+
+// 30 days of a plan. Renewing the same plan adds to the current end date
+export const activate = (sql, name, plan) => sql`UPDATE st_users SET plan_until = (CASE WHEN plan = ${plan} AND plan_until > now() THEN plan_until ELSE now() END) + interval '30 days', plan = ${plan} WHERE name = ${name}`;
+
+// Approve or reject a payment once, from the admin panel or from Telegram
+export async function decideOrder(sql, id, ok, by) {
+  const [order] = await sql`UPDATE st_orders SET status = ${ok ? 'approved' : 'rejected'} WHERE id = ${id} AND status = 'pending' RETURNING student, plan, utr`;
+  if (!order) return null;
+  if (ok) await activate(sql, order.student, order.plan);
+  await sql`INSERT INTO st_log (admin, action, target) VALUES (${by}, ${ok ? 'approvePayment' : 'rejectPayment'}, ${order.student + ': ' + order.plan + ' ' + order.utr})`;
+  return order;
 }
 
 export const cleanName = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 50);

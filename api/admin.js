@@ -1,4 +1,6 @@
-import { db, auth, settings, goodPass } from './_db.js';
+import { randomBytes } from 'crypto';
+import { db, auth, settings, goodPass, cleanName, activate, decideOrder } from './_db.js';
+import { token, ready, secret, tg } from './_tg.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
@@ -11,12 +13,12 @@ export default async function handler(req, res) {
     if (!me.admin) return res.status(403).json({ error: 'Admins only' });
     const fail = error => res.status(400).json({ error });
     const set = (key, v) => sql`INSERT INTO st_settings (key, value) VALUES (${key}, ${v}) ON CONFLICT (key) DO UPDATE SET value = excluded.value`;
-    let detail, logAs = target;
+    let detail, temp, logAs = target;
     // Blocking yourself or dropping your own admin role is refused, so one admin always remains
     if (['delete', 'block', 'removeAdmin'].includes(action) && target === me.name) return fail('You cannot do that to yourself');
 
     if (action === 'reset') {
-      if (!goodPass(newPass)) return fail('Passcode: 8 to 72 characters');
+      if (!goodPass(newPass)) return fail('Password: 8 to 72 characters');
       await sql`UPDATE st_users SET pass = crypt(${newPass}, gen_salt('bf')) WHERE name = ${target}`;
     } else if (action === 'block' || action === 'unblock') {
       await sql`UPDATE st_users SET blocked = ${action === 'block'} WHERE name = ${target}`;
@@ -29,7 +31,7 @@ export default async function handler(req, res) {
     } else if (action === 'setPlan') {
       if (!['plus', 'pro', ''].includes(value)) return fail('Unknown plan');
       // Renewing the same plan adds 30 days after the current end date
-      if (value) await sql`UPDATE st_users SET plan_until = (CASE WHEN plan = ${value} AND plan_until > now() THEN plan_until ELSE now() END) + interval '30 days', plan = ${value} WHERE name = ${target}`;
+      if (value) await activate(sql, target, value);
       else await sql`UPDATE st_users SET plan = '', plan_until = NULL WHERE name = ${target}`;
       logAs = target + ': ' + (value || 'free');
     } else if (action === 'userLimit') {
@@ -46,11 +48,31 @@ export default async function handler(req, res) {
     } else if (action === 'payInfo') {
       logAs = String(value).trim().slice(0, 200);
       await set('pay_info', logAs);
+    } else if (action === 'rename') {
+      const full = cleanName(value);
+      if (full.length < 2) return fail('Write the full name');
+      await sql`UPDATE st_users SET fullname = ${full} WHERE name = ${target}`;
+      logAs = target + ': ' + full;
+    } else if (action === 'approveReset') {
+      const pass = randomBytes(5).toString('hex');
+      const [u] = await sql`UPDATE st_users SET pass = crypt(${pass}, gen_salt('bf')), reset_req = false, fails = 0, locked_until = NULL WHERE name = ${target} AND reset_req RETURNING name`;
+      if (!u) return fail('No request from this user');
+      temp = { name: target, pass }; // shown once to the admin, never logged
+    } else if (action === 'rejectReset') {
+      await sql`UPDATE st_users SET reset_req = false WHERE name = ${target}`;
+    } else if (action === 'approvePayment' || action === 'rejectPayment') {
+      if (!(await decideOrder(sql, Number(target), action === 'approvePayment', me.name))) return fail('Already handled');
+    } else if (action === 'telegramSetup') {
+      if (!token()) return fail('Add TELEGRAM_BOT_TOKEN in Vercel and redeploy first');
+      await tg('setWebhook', { url: `https://${req.headers.host}/api/telegram`, secret_token: secret(), allowed_updates: ['message', 'callback_query'] });
+      logAs = ready() ? 'connected' : 'connected, chat ID missing';
     } else if (action === 'delete') {
       await sql.transaction([
         sql`DELETE FROM st_study WHERE student = ${target}`,
         sql`DELETE FROM st_lectures WHERE student = ${target}`,
         sql`DELETE FROM st_chat WHERE student = ${target}`,
+        sql`DELETE FROM st_orders WHERE student = ${target}`,
+        sql`DELETE FROM st_contact WHERE student = ${target}`,
         sql`DELETE FROM st_certs WHERE student = ${target}`,
         sql`DELETE FROM st_users WHERE name = ${target}`
       ]);
@@ -111,9 +133,9 @@ export default async function handler(req, res) {
     } else if (action !== 'list') return fail('Unknown action');
 
     // Activity log: passcodes are never written to it
-    if (action !== 'list' && action !== 'detail') await sql`INSERT INTO st_log (admin, action, target) VALUES (${me.name}, ${action}, ${logAs})`;
+    if (!['list', 'detail', 'approvePayment', 'rejectPayment'].includes(action)) await sql`INSERT INTO st_log (admin, action, target) VALUES (${me.name}, ${action}, ${logAs})`;
 
-    const users = await sql`SELECT u.name, u.fullname, u.avatar, u.admin, u.blocked, u.can_add, u.requested,
+    const users = await sql`SELECT u.name, u.fullname, u.reset_req, u.avatar, u.admin, u.blocked, u.can_add, u.requested,
       u.ai_custom, u.grace,
       CASE WHEN u.admin THEN 'pro' WHEN u.plan_until > now() THEN u.plan ELSE '' END AS plan,
       CASE WHEN NOT u.admin AND u.plan_until > now() THEN to_char(u.plan_until AT TIME ZONE 'Asia/Kolkata', 'DD Mon') ELSE '' END AS until,
@@ -133,8 +155,9 @@ export default async function handler(req, res) {
     for (const r of rows) if (!best.has(r.name) || r.items.length > best.get(r.name).length) best.set(r.name, r.items);
     const loose = [...best].sort(([a], [b]) => a.localeCompare(b)).map(([name, items]) => ({ name, count: items.length,
       links: items.sort((a, b) => a.title.localeCompare(b.title, 'en', { numeric: true })).map(l => 'https://youtu.be/' + l.id).join('\n') }));
+    const orders = await sql`SELECT id, student, plan, utr, to_char(at AT TIME ZONE 'Asia/Kolkata', 'DD Mon HH24:MI') AS at FROM st_orders WHERE status = 'pending' ORDER BY id`;
     const log = await sql`SELECT to_char(at AT TIME ZONE 'Asia/Kolkata', 'DD Mon HH24:MI') AS at, admin, action, target FROM st_log ORDER BY id DESC LIMIT 50`;
-    res.status(200).json({ users, loose, courses, categories, log, detail, ...(await settings(sql)) });
+    res.status(200).json({ users, orders, temp, telegram: ready(), loose, courses, categories, log, detail, ...(await settings(sql)) });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Database error' });

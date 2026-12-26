@@ -3,7 +3,7 @@ import { db, auth, goodPass } from './_db.js';
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
   const { newPass } = req.body || {};
-  if (!goodPass(newPass)) return res.status(400).json({ error: 'New passcode: 8 to 72 characters' });
+  if (!goodPass(newPass)) return res.status(400).json({ error: 'New password: 8 to 72 characters' });
   try {
     const { sql } = await db();
     // The old passcode arrives in the header and must match

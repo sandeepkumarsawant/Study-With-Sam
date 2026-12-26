@@ -59,7 +59,7 @@ export default async function handler(req, res) {
       sql`SELECT lecture_id AS k, SUM(seconds) AS s FROM st_study WHERE student = ${student} GROUP BY lecture_id`
     ]);
     const toMap = r => Object.fromEntries(r.map(x => [x.k, Number(x.s)]));
-    res.status(200).json({ me: { fullname: user.fullname, admin: user.admin, canAdd, plan: user.plan, until: user.until, ai: await quota(sql, user), requested: user.requested, ...photo }, lectures: rows.map(l => ({ ...l, u: Number(l.u) })), days: toMap(days), watched: toMap(watched) });
+    res.status(200).json({ me: { fullname: user.fullname, admin: user.admin, canAdd, secured: user.secured, order: (await sql`SELECT plan, status FROM st_orders WHERE student = ${student} ORDER BY at DESC LIMIT 1`)[0] || null, plan: user.plan, until: user.until, ai: await quota(sql, user), requested: user.requested, ...photo }, lectures: rows.map(l => ({ ...l, u: Number(l.u) })), days: toMap(days), watched: toMap(watched) });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Database error' });
