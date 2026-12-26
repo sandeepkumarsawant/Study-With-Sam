@@ -75,6 +75,7 @@ img.pic{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none;vert
 .p1 .circle{border-color:#facc15}.p2 .circle{border-color:#cbd5e1}.p3 .circle{border-color:#d98c50}.place.you b{text-decoration:underline}
 #ranks{list-style:none;padding:0;margin:0;text-align:left}#ranks li{display:flex;align-items:center;gap:10px;background:#3d2d5f;border-radius:32px;padding:8px 14px;margin-bottom:8px}
 #ranks li.you{background:#ea580c}#ranks li>b{width:26px;text-align:center}#ranks .t{min-width:0;flex:1;font-weight:bold}#ranks small{display:block;font-weight:normal;opacity:.85}#ranks em{font-style:normal;font-weight:bold;color:#facc15;white-space:nowrap}#ranks li.you em{color:#fff}
+.tabs{flex-wrap:wrap}#authbox select,#secform select,#buy select{width:100%;margin-bottom:8px}#users details{width:100%}#users summary{cursor:pointer;font-weight:700;padding:4px 0}#users .row{margin-top:8px;flex-wrap:wrap}.detail{white-space:pre-line;width:100%}#resets li,#orders li{flex-wrap:wrap}#resets li .t,#orders li .t{flex:1 0 100%}#resets button,#orders button{padding:6px 10px;font-size:13px}#temp{user-select:all;overflow-wrap:anywhere}#users .mute{white-space:pre-line}
 nav{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:520px;margin:auto;display:flex;justify-content:space-around;border-radius:32px;padding:8px;background:var(--nav);z-index:5}
 nav button{background:none;border:0;padding:10px 8px;font-size:13px;white-space:nowrap}
 #chat{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
@@ -135,20 +136,41 @@ nav button{flex:1;min-width:0;padding:6px 2px;font-size:11px;line-height:1.5}nav
 </div>
 <div id="profile" hidden>
   <section><h2>My profile</h2>
-    <div class="who"><div id="avatar">?</div><div><h3 id="who"></h3><div class="mute">Student member</div><button id="logout" hidden>Log out</button></div></div>
+    <div class="who"><div id="avatar">?</div><div><h3 id="who"></h3><div class="mute">Student member</div><button id="logout" hidden>Sign out</button></div></div>
     <button type="button" id="toadmin" hidden>Open admin panel</button>
     
     <div id="switcher" hidden><h3>Accounts on this device</h3><div class="row" id="accounts"></div></div>
-    <form id="login">
-      <input id="name" type="text" placeholder="Username" autocomplete="username" required>
-      <input id="pass" type="password" placeholder="Passcode" autocomplete="current-password" required>
-      <button class="main">Log in</button>
-      <p class="mute">New here? Fill in a name and passcode above, then add your full name and create an account.</p>
-      <input id="full" type="text" placeholder="Your full name (for new accounts)" maxlength="50" autocomplete="name">
-      <button type="button" id="signup">Create account</button>
-    </form>
-    <p id="sync" class="mute" role="status">Log in to save to the database.</p>
-    <div class="stats">
+    <div id="authbox">
+      <div class="row tabs" id="authtabs"><button type="button" data-auth="login" class="main">Sign in</button><button type="button" data-auth="signupform">Sign up</button></div>
+      <form id="login">
+        <input id="name" type="text" placeholder="Username" autocomplete="username" required>
+        <input id="pass" type="password" placeholder="Password" autocomplete="current-password" required>
+        <button class="main">Sign in</button> <button type="button" id="forgotlink">Forgot password?</button>
+      </form>
+      <form id="signupform" hidden>
+        <input id="full" placeholder="Full name" maxlength="50" autocomplete="name" required>
+        <input id="sname" placeholder="Username (letters, numbers, _)" pattern="[A-Za-z0-9_]{3,20}" autocomplete="username" required>
+        <input id="spass" type="password" placeholder="Password (8 or more)" minlength="8" autocomplete="new-password" required>
+        <input id="spass2" type="password" placeholder="Confirm password" minlength="8" autocomplete="new-password" required>
+        <p class="mute">2 security questions, used if you forget your password.</p>
+        <select id="sq1" aria-label="Question 1"></select><input id="sa1" placeholder="Answer 1" minlength="2" maxlength="60" autocomplete="off" required>
+        <select id="sq2" aria-label="Question 2"></select><input id="sa2" placeholder="Answer 2" minlength="2" maxlength="60" autocomplete="off" required>
+        <button class="main" id="signup">Create account</button>
+      </form>
+      <form id="forgot" hidden><h3>Reset password</h3>
+        <input id="fname" placeholder="Username" autocomplete="username" required>
+        <div id="fstep" hidden>
+          <p id="fq1"></p><input id="fa1" placeholder="Answer 1" autocomplete="off">
+          <p id="fq2"></p><input id="fa2" placeholder="Answer 2" autocomplete="off">
+          <input id="fpass" type="password" placeholder="New password (8 or more)" minlength="8" autocomplete="new-password">
+          <input id="fpass2" type="password" placeholder="Confirm new password" autocomplete="new-password">
+        </div>
+        <button class="main" id="fgo">Next</button> <button type="button" id="fask">I forgot my answers</button> <button type="button" id="fback">Back</button>
+      </form>
+      <p id="authmsg" role="status"></p>
+    </div>
+    <p id="sync" class="mute" role="status">Sign in to save to the database.</p>
+    <div id="mystats"><div class="stats">
       <div>🔥<b id="streak">0</b>day streak</div>
       <div>⚡<b id="level">Lvl 1</b><span id="xp">0/500 XP</span><progress id="xpbar" max="500" value="0"></progress></div>
       <div>⏱<b id="total">0m</b>watch time</div>
@@ -159,36 +181,45 @@ nav button{flex:1;min-width:0;padding:6px 2px;font-size:11px;line-height:1.5}nav
     <div class="bars" id="bars"></div>
     
     
+  </div>
   </section>
-  <section><h2>Time spent</h2><div class="dash" id="spent"></div><details><summary>Date-wise history</summary><div id="history" class="mute"></div></details></section>
-  <section id="planbox" hidden><h2>My plan</h2><p id="plantext"></p><p class="mute" id="aitext"></p><p class="mute">Plus ₹49/month: 20 AI questions a day, add your own playlists.<br>Pro ₹99/month: 50 AI questions a day, playlists, PDF report, certificates.</p><p class="mute" id="paytext"></p></section>
+  <section id="needsecurity" hidden class="notice"><b>Set 2 security questions</b><p>Without them you cannot reset a forgotten password yourself.</p><button type="button" class="main" id="gosecurity">Set now</button></section>
+  <section id="spentbox"><h2>Time spent</h2><div class="dash" id="spent"></div><details><summary>Date-wise history</summary><div id="history" class="mute"></div></details></section>
+  <section id="planbox" hidden><h2>My plan</h2><p id="plantext"></p><p class="mute" id="aitext"></p><p class="mute">Plus ₹49/month: 20 AI questions a day, add your own playlists.<br>Pro ₹99/month: 50 AI questions a day, playlists, PDF report, certificates.</p><p class="mute" id="paytext"></p>
+    <details id="buybox"><summary>Buy a plan</summary><form id="buy"><p class="mute">Pay by UPI first, then send the proof.</p><select id="bplan" aria-label="Plan"><option value="plus">Plus ₹49</option><option value="pro">Pro ₹99</option></select><input id="utr" placeholder="UPI transaction ID (UTR)" minlength="8" maxlength="30" required><label class="mute">Payment screenshot<input id="shot" type="file" accept="image/*" required></label><button class="main">Send to admin</button></form></details>
+    <p id="ordermsg" role="status"></p></section>
+  <section id="contactbox" hidden><h2>Contact admin</h2><form id="contact"><textarea id="cmsg" rows="3" maxlength="1000" placeholder="Write your message..." required></textarea><button class="main">Send</button></form><p id="contactmsg" role="status"></p></section>
   <section id="settingsbox" hidden><h2>Settings</h2><div id="photobox" hidden><input id="photo" type="file" accept="image/*" hidden><div class="row"><button type="button" id="addphoto">Add photo</button><button type="button" id="removephoto">Remove photo</button></div><p id="photomsg" class="mute" role="status"></p></div>
-    <form id="change" hidden><h3>Change passcode</h3>
-      <input id="oldpass" type="password" placeholder="Old passcode" autocomplete="current-password" required>
-      <input id="newpass" type="password" placeholder="New passcode (8 or more)" minlength="8" autocomplete="new-password" required>
-      <input id="newpass2" type="password" placeholder="Repeat new passcode" minlength="8" autocomplete="new-password" required>
+    <form id="renameform"><h3>Change name</h3><input id="rename" placeholder="Your full name" minlength="2" maxlength="50" required><button class="main">Save name</button><p id="renamemsg" class="mute" role="status"></p></form>
+    <details id="secdetails"><summary>Security questions</summary><form id="secform"><input id="secpass" type="password" placeholder="Your current password" autocomplete="current-password" required><select id="cq1" aria-label="Question 1"></select><input id="ca1" placeholder="Answer 1" minlength="2" maxlength="60" autocomplete="off" required><select id="cq2" aria-label="Question 2"></select><input id="ca2" placeholder="Answer 2" minlength="2" maxlength="60" autocomplete="off" required><button class="main">Save questions</button></form></details><p id="secmsg" class="mute" role="status"></p>
+    <form id="change" hidden><h3>Change password</h3>
+      <input id="oldpass" type="password" placeholder="Old password" autocomplete="current-password" required>
+      <input id="newpass" type="password" placeholder="New password (8 or more)" minlength="8" autocomplete="new-password" required>
+      <input id="newpass2" type="password" placeholder="Repeat new password" minlength="8" autocomplete="new-password" required>
       <button class="main">Change</button><p id="passmsg" class="mute" role="status"></p></form>
     <h3>My data</h3><p><button type="button" id="export">Download my data (CSV)</button></p></section>
   <section id="reportbox" hidden><h2>Study report (Pro)</h2><div class="row"><select id="range" aria-label="Report period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="0">All time</option></select><button type="button" class="main" id="report">Download PDF</button></div></section>
   <div id="adminbox" hidden>
   <p id="adminmsg" class="mute" role="status"></p>
-  <div class="row" id="atabs"><button type="button" data-group="dash" class="main">📊 Dashboard</button><button type="button" data-group="people">👥 Users</button><button type="button" data-group="lists">🎵 Playlists</button><button type="button" data-group="courses">📚 Courses</button><button type="button" data-group="app">⚙️ App</button></div>
-  <div data-panel="dash"><section><h2>Admin: dashboard</h2><div class="dash" id="dash"></div></section>
-  <section><h2>Time spent</h2><ul id="times"></ul></section>
-  <section><h2>Inactive 7+ days</h2><ul id="idle"></ul></section></div>
-  <div data-panel="people" hidden><section><h2>User settings</h2>
+  <div class="row tabs" id="atabs"><button type="button" data-group="dash" class="main">📊 Dashboard</button><button type="button" data-group="people">👥 Users</button><button type="button" data-group="asks">🔔 Requests</button><button type="button" data-group="courses">📚 Courses</button><button type="button" data-group="app">⚙️ Settings</button></div>
+  <div data-panel="dash"><section><h2>Dashboard</h2><div class="dash" id="dash"></div></section>
+  <section><h2>Time spent</h2><ul id="times"></ul><details><summary>Inactive 7+ days</summary><ul id="idle"></ul></details></section></div>
+  <div data-panel="people" hidden><section><h2>Users</h2>
     <input id="find" type="search" placeholder="Search students...">
-    <div class="row"><button id="signuptoggle"></button><button id="inactive">Inactive 7+ days</button></div>
-    <ul id="users"></ul><div id="detail" class="mute"></div></section></div>
-  <div data-panel="lists" hidden><section><h2>Playlist requests</h2><ul id="requests"></ul></section>
-  <section><h2>Playlist access</h2><ul id="access"></ul></section>
-  <section><h2>User added playlists</h2><p class="mute">Not in any category yet. Tap Set category, choose one, then Save course.</p><ul id="loose"></ul></section></div>
+    <div class="row"><button id="inactive">Inactive 7+ days</button></div>
+    <ul id="users"></ul></section></div>
+  <div data-panel="asks" hidden><section><h2>Password reset</h2><p id="temp" class="notice" hidden></p><ul id="resets"></ul></section>
+  <section><h2>Payments</h2><ul id="orders"></ul></section>
+  <section><h2>Playlist access</h2><ul id="requests"></ul></section></div>
   <div data-panel="courses" hidden><section><h2>Categories</h2><form id="catform" class="row"><input id="catname" placeholder="New category, e.g. CSE 3rd Sem" maxlength="40" required><button class="main">Create</button></form><ul id="catlist"></ul></section>
   <section><h2>Courses</h2>
     <form id="courseform"><input id="cname" placeholder="Course name" maxlength="60" required><select id="ccat" aria-label="Category" style="width:100%;margin-bottom:8px"></select><textarea id="clinks" rows="4" placeholder="Paste a playlist link, or video links one per line (top line shows first)" required></textarea><button class="main">Save course</button></form>
     <ul id="courselist"></ul>
-    </section></div>
-  <div data-panel="app" hidden><section><h2>Announcement</h2><textarea id="notice" rows="2" maxlength="300" placeholder="Message for everyone (leave empty to remove)"></textarea><button class="main" id="publish">Publish</button></section>
+    </section>
+  <section><details><summary>User added playlists</summary><p class="mute">Tap Set category, choose one, then Save course.</p><ul id="loose"></ul></details></section></div>
+  <div data-panel="app" hidden><section><h2>Sign-up</h2><button type="button" id="signuptoggle"></button></section>
+  <section><h2>Telegram bot</h2><p class="mute" id="tgstate"></p><button type="button" class="main" id="tgsetup">Connect Telegram</button></section>
+  <section><h2>Announcement</h2><textarea id="notice" rows="2" maxlength="300" placeholder="Message for everyone (leave empty to remove)"></textarea><button class="main" id="publish">Publish</button></section>
   <section><h2>Free AI limit</h2><p class="mute">Questions per day on the Free plan. Plus gets 20, Pro 50. 0 switches AI off.</p><form id="aiform" class="row"><input id="ailimit" type="number" min="0" max="200" required><button class="main">Save</button></form></section>
   <section><h2>Payment info</h2><p class="mute">Shown to users on their Profile.</p><form id="payform"><input id="payinfo" maxlength="200" placeholder="e.g. UPI: name@bank, then send the reference to admin"><button class="main">Save</button></form></section>
   <section><h2>Report</h2><button id="csv">Download CSV</button></section>
@@ -460,6 +491,10 @@ function panels(){
   const rows=sortedDays(days,0);
   $('history').replaceChildren(...(rows.length?rows.map(r=>el('div',{className:'line'},r.date,el('b',{textContent:fmt(r.s)}))):[el('p',{textContent:'No study time yet.'})]));
   $('plantext').textContent=data.admin?'Pro (admin, always active)':data.plan?(data.plan==='pro'?'Pro':'Plus')+' till '+data.until:'Free';
+  const o=data.order;
+  if(o&&o.status!=='approved')$('ordermsg').textContent=o.status==='pending'?'Your payment is being checked.':'Your last payment was rejected. Contact the admin.';
+  else if(o&&/^(Your|Sent)/.test($('ordermsg').textContent))$('ordermsg').textContent='';
+  $('buybox').hidden=!!data.admin;
   const q=data.ai;
   $('aitext').textContent=!q?'':q.off?'Ask AI is switched off.':`AI left today: ${q.left} (daily ${q.base} + study ${q.reward} + grace ${q.grace}). Study 1 hour to earn 2, up to 10 a day.`;
 }
@@ -468,8 +503,10 @@ function account(){
   const inside=!!data.name,waiting=data.requested||data.pendingRequest;
   $('ownbox').hidden=!data.canAdd;$('needaccess').hidden=!!data.canAdd;
   $('request').hidden=!inside||waiting;
-  $('accesstext').textContent=!inside?'Log in on the Profile tab to ask for access.':waiting?'Request sent. Waiting for the admin to approve.':'Adding your own videos needs the admin\'s approval.';
-  $('login').hidden=inside;$('change').hidden=!inside;$('logout').hidden=!inside;
+  $('accesstext').textContent=!inside?'Sign in on the Profile tab to ask for access.':waiting?'Request sent. Waiting for the admin to approve.':'Adding your own videos needs the admin\'s approval.';
+  $('authbox').hidden=inside;$('mystats').hidden=$('spentbox').hidden=!inside;$('contactbox').hidden=!inside;
+  $('needsecurity').hidden=!(inside&&data.secured===false);
+  if(inside&&document.activeElement!==$('rename'))$('rename').value=data.pendingName||data.fullname||'';$('change').hidden=!inside;$('logout').hidden=!inside;
   $('who').textContent=data.fullname||data.name||'Guest';
   $('askname').hidden=!(inside&&data.fullname===''&&!data.pendingName);
   const list=accounts(),others=Object.keys(list).filter(n=>n!==data.name);
@@ -491,7 +528,7 @@ async function sync(){
     const study=Object.entries(data.mine).filter(([k,s])=>s!==data.acked[k]).map(([k,s])=>{const [day,id]=k.split('|');return{day,id,seconds:s}});
     const lectures=data.lectures.filter(l=>sent[l.id]!==l.u).map(l=>({...l}));
     const r=await fetch('/api/sync',{method:'POST',headers:{'content-type':'application/json','x-student':encodeURIComponent(data.name),'x-passcode':encodeURIComponent(data.pass)},body:JSON.stringify({device:data.device,lectures,study,fullname:data.pendingName,avatarV:data.avatarV,requestAccess:data.pendingRequest})});
-    if(!r.ok)throw new Error(r.status===401?'Wrong name or passcode.':r.status===403?'Account blocked. Ask your admin.':'Server error '+r.status+'.');
+    if(!r.ok)throw new Error(r.status===401?'Wrong name or password.':r.status===403?'Account blocked. Ask your admin.':'Server error '+r.status+'.');
     const j=await r.json();
     for(const s of study)data.acked[s.day+'|'+s.id]=s.seconds;
     for(const l of lectures)sent[l.id]=l.u;
@@ -501,7 +538,7 @@ async function sync(){
       else{const seen=(l.seen||0)|(n.seen||0);if(n.u>l.u){Object.assign(l,n);sent[n.id]=n.u}l.seen=seen}
     }
     data.days=j.days;data.watched=j.watched;
-    data.canAdd=j.me.canAdd;data.plan=j.me.plan;data.until=j.me.until;data.ai=j.me.ai;data.admin=j.me.admin;data.requested=j.me.requested;delete data.pendingRequest;
+    data.canAdd=j.me.canAdd;data.plan=j.me.plan;data.until=j.me.until;data.ai=j.me.ai;data.admin=j.me.admin;data.secured=j.me.secured;data.order=j.me.order;data.requested=j.me.requested;delete data.pendingRequest;
     if(j.me.avatar!==undefined)data.avatar=j.me.avatar;data.avatarV=j.me.avatarV;
     data.fullname=j.me.fullname;if(data.fullname)delete data.pendingName;
     save();render();
@@ -520,16 +557,93 @@ $('login').onsubmit=e=>{
   data.name=name;data.pass=$('pass').value;$('pass').value='';
   data.acked={};sent={};save();account();sync();
 };
-$('signup').onclick=async()=>{
-  if(!$('login').reportValidity())return;
-  $('signup').disabled=true;$('sync').textContent='Creating account...';
+const QUESTIONS=['What was the name of your first school?','What is your favourite teacher\'s name?','What was your childhood nickname?','Which city were you born in?','What is your best friend\'s name?','What was the name of your first pet?'];
+for(const [id,chosen] of [['sq1',0],['sq2',1],['cq1',0],['cq2',1]]){$(id).replaceChildren(...QUESTIONS.map((q,i)=>el('option',{value:i,textContent:q})));$(id).value=chosen}
+async function post(url,body,pass){
+  const headers={'content-type':'application/json'};
+  if(data.name){headers['x-student']=encodeURIComponent(data.name);headers['x-passcode']=encodeURIComponent(pass??data.pass)}
+  const r=await fetch(url,{method:'POST',headers,body:JSON.stringify(body)}),j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||'Server error '+r.status);
+  return j;
+}
+function authView(id){
+  for(const f of ['login','signupform','forgot'])$(f).hidden=f!==id;
+  document.querySelectorAll('#authtabs button').forEach(b=>b.className=b.dataset.auth===(id==='forgot'?'login':id)?'main':'');
+  $('authmsg').textContent='';
+}
+document.querySelectorAll('#authtabs button').forEach(b=>b.onclick=()=>authView(b.dataset.auth));
+$('signupform').onsubmit=async e=>{
+  e.preventDefault();
+  if($('spass').value!==$('spass2').value){$('authmsg').textContent='The two passwords do not match.';return}
+  $('signup').disabled=true;$('authmsg').textContent='Creating account...';
   try{
-    const r=await fetch('/api/signup',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:$('name').value,pass:$('pass').value,fullname:$('full').value})});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(j.error||'Server error '+r.status);
-    $('login').requestSubmit();
-  }catch(e){$('sync').textContent=e.message}
+    await post('/api/signup',{name:$('sname').value,pass:$('spass').value,fullname:$('full').value,q1:$('sq1').value,a1:$('sa1').value,q2:$('sq2').value,a2:$('sa2').value});
+    $('name').value=$('sname').value;$('pass').value=$('spass').value;$('signupform').reset();authView('login');$('login').requestSubmit();
+  }catch(e){$('authmsg').textContent=e.message}
   $('signup').disabled=false;
+};
+const forgotStart=()=>{$('fstep').hidden=true;$('fgo').textContent='Next';$('fa1').value=$('fa2').value=$('fpass').value=$('fpass2').value=''};
+$('forgotlink').onclick=()=>{authView('forgot');forgotStart();$('fname').value=$('name').value};
+$('fback').onclick=()=>authView('login');
+$('fname').oninput=forgotStart;
+$('forgot').onsubmit=async e=>{
+  e.preventDefault();
+  const msg=$('authmsg'),name=$('fname').value.trim().toLowerCase();
+  try{
+    if($('fstep').hidden){
+      const {questions}=await post('/api/account',{action:'questions',name});
+      if(!questions){msg.textContent='No security questions found for this username. Tap "I forgot my answers" to ask the admin.';return}
+      $('fq1').textContent=QUESTIONS[questions[0]];$('fq2').textContent=QUESTIONS[questions[1]];
+      $('fstep').hidden=false;$('fgo').textContent='Reset password';msg.textContent='';return;
+    }
+    if($('fpass').value.length<8||$('fpass').value!==$('fpass2').value){msg.textContent='New password: 8 or more, typed the same twice.';return}
+    await post('/api/account',{action:'reset',name,answers:[$('fa1').value,$('fa2').value],newPass:$('fpass').value});
+    const list=accounts();delete list[name];keep('studyroom_accounts',JSON.stringify(list));
+    authView('login');$('name').value=name;msg.textContent='Password changed. Sign in with the new password.';
+  }catch(x){msg.textContent=x.message}
+};
+$('fask').onclick=async()=>{
+  if(!$('fname').reportValidity())return;
+  try{await post('/api/account',{action:'request',name:$('fname').value});$('authmsg').textContent='Request sent. The admin will confirm it is you and give you a temporary password.'}
+  catch(x){$('authmsg').textContent=x.message}
+};
+$('secform').onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    await post('/api/account',{action:'security',q1:$('cq1').value,a1:$('ca1').value,q2:$('cq2').value,a2:$('ca2').value},$('secpass').value);
+    $('secform').reset();$('cq1').value=0;$('cq2').value=1;$('secdetails').open=false;data.secured=true;save();account();$('secmsg').textContent='Security questions saved.';
+  }catch(x){$('secmsg').textContent=x.message==='Wrong name or password'?'Current password is wrong.':x.message}
+};
+$('gosecurity').onclick=()=>{$('secdetails').open=true;$('secdetails').scrollIntoView({behavior:'smooth'})};
+$('renameform').onsubmit=async e=>{
+  e.preventDefault();const v=$('rename').value.trim();if(v.length<2)return;
+  data.pendingName=v;save();await sync();await sync();
+  $('renamemsg').textContent=data.pendingName?'Not saved yet. It will be saved when you are online.':'Name saved.';
+};
+$('contact').onsubmit=async e=>{
+  e.preventDefault();$('contactmsg').textContent='Sending...';
+  try{await post('/api/account',{action:'contact',message:$('cmsg').value});$('contact').reset();$('contactmsg').textContent='Sent to the admin.'}
+  catch(x){$('contactmsg').textContent=x.message}
+};
+// The screenshot is shrunk before it is sent
+function screenshot(file){
+  return new Promise((ok,no)=>{
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{
+      const k=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight)),c=el('canvas',{width:Math.round(img.naturalWidth*k),height:Math.round(img.naturalHeight*k)});
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',.75));
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);no(new Error('Could not open that picture.'))};
+    img.src=url;
+  });
+}
+$('buy').onsubmit=async e=>{
+  e.preventDefault();const button=$('buy').querySelector('button');button.disabled=true;$('ordermsg').textContent='Sending...';
+  try{
+    await post('/api/account',{action:'order',plan:$('bplan').value,utr:$('utr').value,image:await screenshot($('shot').files[0])});
+    $('buy').reset();$('buybox').open=false;await sync();$('ordermsg').textContent='Sent. Your plan starts after the admin checks the payment.';
+  }catch(x){$('ordermsg').textContent=x.message}
+  button.disabled=false;
 };
 let adminData=null,onlyInactive=false;
 const btn=(textContent,onclick)=>el('button',{type:'button',textContent,onclick});
@@ -546,14 +660,16 @@ async function admin(body={}){
     if(document.activeElement!==$('payinfo'))$('payinfo').value=j.payInfo;
     $('paytext').textContent=j.payInfo;
     $('toadmin').hidden=false;
+    if(j.temp){$('temp').hidden=false;$('temp').textContent=`Temporary password for @${j.temp.name}: ${j.temp.pass} (shown only now). Give it to that person and ask them to change it.`}
     drawAdmin();
     $('adminmsg').textContent=body.action&&body.action!=='detail'?'Done.':'';
-    if(j.detail)$('detail').textContent=j.detail.name+'\nCourses:\n'+(j.detail.courses.map(c=>`${c.course}: ${c.done}/${c.total}`).join('\n')||'none')+'\nRecent days:\n'+(j.detail.days.map(d=>`${d.day}: ${fmt(Number(d.seconds))}`).join('\n')||'none');
     if(body.action&&body.action!=='detail')loadPublic();
     return true;
   }catch(e){$('adminmsg').textContent='Could not load the admin panel.'}
 }
 const line=(title,sub,...buttons)=>el('li',{},el('div',{className:'t'},title,el('div',{className:'mute',textContent:sub})),...buttons);
+const opened=new Set();
+const detailText=d=>'Courses:\n'+(d.courses.map(c=>`${c.course}: ${c.done}/${c.total}`).join('\n')||'none')+'\nRecent days:\n'+(d.days.map(x=>`${x.day}: ${fmt(Number(x.seconds))}`).join('\n')||'none');
 function adminTab(name){
   document.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);
   document.querySelectorAll('#atabs button').forEach(b=>b.className=b.dataset.group===name?'main':'');
@@ -561,25 +677,31 @@ function adminTab(name){
 document.querySelectorAll('#atabs button').forEach(b=>b.onclick=()=>adminTab(b.dataset.group));
 const none=text=>[el('p',{className:'mute',textContent:text})];
 function drawAdmin(){
-  const {users,courses,categories,log,loose}=adminData,q=$('find').value.toLowerCase();
+  const {users,courses,categories,log,loose,orders,telegram}=adminData,q=$('find').value.toLowerCase();
   const asked=users.filter(u=>u.requested),students=users.filter(u=>!u.admin);
-  $('dash').replaceChildren(...[[students.length,'students'],[students.filter(u=>u.last===isoDay()).length,'active today'],[(users.reduce((a,u)=>a+Number(u.seconds),0)/3600).toFixed(1),'study hours'],[asked.length,'requests']].map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
+  $('dash').replaceChildren(...[[students.length,'students'],[students.filter(u=>u.last===isoDay()).length,'active today'],[(users.reduce((a,u)=>a+Number(u.seconds),0)/3600).toFixed(1),'study hours'],[asked.length+orders.length+users.filter(u=>u.reset_req).length,'requests']].map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
   $('requests').replaceChildren(...(asked.length?asked.map(u=>line(u.fullname||u.name,'@'+u.name+' wants to add playlists',btn('Approve',()=>admin({action:'approve',name:u.name})),btn('Reject',()=>admin({action:'reject',name:u.name})))):[el('p',{className:'mute',textContent:'No pending requests.'})]));
+  const resets=users.filter(u=>u.reset_req);
+  $('resets').replaceChildren(...(resets.length?resets.map(u=>line(u.fullname||u.name,'@'+u.name+' forgot the answers',
+    btn('Approve',()=>{if(confirm('Did you confirm this is really '+u.name+'? A temporary password will be made.'))admin({action:'approveReset',name:u.name})}),
+    btn('Reject',()=>admin({action:'rejectReset',name:u.name})))):none('No requests.')));
+  $('orders').replaceChildren(...(orders.length?orders.map(o=>line('@'+o.student+' \u00b7 '+o.plan,'UTR '+o.utr+' \u00b7 '+o.at,
+    btn('Approve',()=>{if(confirm('Payment seen in your bank? UTR '+o.utr))admin({action:'approvePayment',name:String(o.id)})}),
+    btn('Reject',()=>admin({action:'rejectPayment',name:String(o.id)})))):none('No payments waiting.')));
+  $('tgstate').textContent=telegram?'Bot token and chat ID are set. Tap Connect once after each new address.':'Add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in Vercel. To get the chat ID: add the token, redeploy, tap Connect, then send /start to your bot.';
   $('signuptoggle').textContent='Sign-up: '+(adminData.signup?'ON':'OFF');
   $('inactive').className=onlyInactive?'main':'';
   const times=students.slice().sort((a,b)=>b.t7-a.t7||b.seconds-a.seconds);
   $('times').replaceChildren(...(times.length?times.map(u=>line(u.fullname||u.name,`Today ${fmt(Number(u.t1))} \u00b7 7 days ${fmt(Number(u.t7))} \u00b7 30 days ${fmt(Number(u.t30))} \u00b7 All ${fmt(Number(u.seconds))}`)):none('No students yet.')));
   const idle=students.filter(u=>!u.last||u.last<=isoDay(7));
   $('idle').replaceChildren(...(idle.length?idle.map(u=>line(u.fullname||u.name,'@'+u.name+' \u00b7 last studied: '+(u.last||'never'))):none('Nobody.')));
-  const allowedUsers=users.filter(u=>!u.admin&&(u.can_add||u.plan));
-  $('access').replaceChildren(...(allowedUsers.length?allowedUsers.map(u=>line(u.fullname||u.name,u.plan?'Has access through the '+u.plan+' plan':'Approved by admin',...(u.can_add?[btn('Remove access',()=>admin({action:'revoke',name:u.name}))]:[]))):none('No students have access.')));
   const shown=users.filter(u=>(u.name+' '+u.fullname).toLowerCase().includes(q)&&(!onlyInactive||(!u.admin&&(!u.last||u.last<=isoDay(7)))));
   $('users').replaceChildren(...shown.map(u=>{
     const act=(label,action,ask)=>btn(label,()=>{if(!ask||confirm(ask))admin({action,name:u.name})});
     const li=line((u.fullname||u.name)+(u.admin?' (admin)':'')+(u.blocked?' (blocked)':''),`@${u.name} \u00b7 ${u.done} done, last: ${u.last||'never'}\nPlan: ${u.plan||'free'}${u.until?' till '+u.until:''} \u00b7 AI: ${u.ai_custom??'default'}${u.grace?' \u00b7 grace '+u.grace:''}`);
     if(u.avatar)li.prepend(pic(u.avatar));
-    li.firstChild.onclick=()=>admin({action:'detail',name:u.name});
-    li.append(btn('Reset',()=>{const p=prompt('New passcode for '+u.name);if(p)admin({action:'reset',name:u.name,newPass:p})}));
+    li.append(btn('Details',()=>admin({action:'detail',name:u.name})),btn('Change name',()=>{const v=prompt('Full name for '+u.name,u.fullname);if(v!==null)admin({action:'rename',name:u.name,value:v.trim()})}));
+    li.append(btn('Reset',()=>{const p=prompt('New password for '+u.name);if(p)admin({action:'reset',name:u.name,newPass:p})}));
     if(!u.admin)li.append(u.can_add?act('Remove playlist access','revoke'):act('Allow playlists','approve'));
     const ask=(label,action,text,now)=>btn(label,()=>{const v=prompt(text,now);if(v!==null)admin({action,name:u.name,value:v.trim()})});
     li.append(ask('AI limit','userLimit','Questions per day for '+u.name+' (empty = default, 0 = AI off)',u.ai_custom??''),
@@ -592,7 +714,13 @@ function drawAdmin(){
       u.admin?act('Remove admin','removeAdmin','Remove admin rights from '+u.name+'?'):act('Make admin','makeAdmin','Give '+u.name+' full admin control?'),
       act(u.blocked?'Unblock':'Block',u.blocked?'unblock':'block'),
       act('Remove','delete','Remove '+u.name+' and all their records?'));
-    return li;
+    // One line per user; tap it to see the actions
+    const [face_,info]=u.avatar?[li.children[0],li.children[1]]:[null,li.children[0]];
+    const actions=el('div',{className:'row'},...[...li.children].filter(c=>c!==face_&&c!==info));
+    if(adminData.detail?.name===u.name)actions.append(el('div',{className:'mute detail',textContent:detailText(adminData.detail)}));
+    const box=el('details',{open:opened.has(u.name)},el('summary',{},...(face_?[face_]:[]),(u.fullname||u.name)+(u.admin?' (admin)':'')+(u.blocked?' (blocked)':'')),info.lastChild,actions);
+    box.ontoggle=()=>box.open?opened.add(u.name):opened.delete(u.name);
+    return el('li',{},box);
   }));
   $('catlist').replaceChildren(...categories.map(c=>line(c,courses.filter(x=>x.category===c).length+' courses',
     btn('Rename',()=>{const v=prompt('New name for '+c,c);if(v&&v!==c)admin({action:'renameCategory',name:c,value:v})}),
@@ -617,6 +745,7 @@ $('publish').onclick=()=>admin({action:'announce',value:$('notice').value});
 $('aiform').onsubmit=e=>{e.preventDefault();admin({action:'aiLimit',value:$('ailimit').value})};
 $('catform').onsubmit=async e=>{e.preventDefault();if(await admin({action:'addCategory',name:$('catname').value}))$('catform').reset()};
 $('courseform').onsubmit=async e=>{e.preventDefault();if(await admin({action:'saveCourse',name:$('cname').value,links:$('clinks').value,category:$('ccat').value}))$('courseform').reset()};
+$('tgsetup').onclick=()=>admin({action:'telegramSetup'});
 $('payform').onsubmit=e=>{e.preventDefault();admin({action:'payInfo',value:$('payinfo').value})};
 $('csv').onclick=()=>{
   // a leading quote stops spreadsheet apps treating a name as a formula
@@ -659,7 +788,7 @@ async function loadPublic(){
     categories=j.categories||[];
     $('paytext').textContent=j.payInfo;
     $('announce').textContent=j.announcement;$('announce').hidden=!j.announcement;
-    $('signup').hidden=$('full').hidden=!j.signup;
+    $('authtabs').lastElementChild.hidden=!j.signup;if(!j.signup&&!$('signupform').hidden)authView('login');
     merge();
   }catch(e){}
 }
@@ -671,7 +800,7 @@ $('removephoto').onclick=()=>savePhoto('');
 $('logout').onclick=async()=>{
   await sync();
   const pending=Object.entries(data.mine).some(([k,s])=>s!==data.acked[k]);
-  if(pending&&!confirm('Some study time is not saved to the database. Log out and lose it?'))return;
+  if(pending&&!confirm('Some study time is not saved to the database. Sign out and lose it?'))return;
   const list=accounts();delete list[data.name];keep('studyroom_accounts',JSON.stringify(list));
   activate(null);
 };
@@ -758,7 +887,7 @@ let period=7,asked=0;
 async function leaderboard(){
   const turn=++asked,msg=$('boardmsg');
   const clear=()=>{$('podium').replaceChildren();$('ranks').replaceChildren()};
-  if(!data.name){clear();msg.textContent='Log in on the Profile tab to see the leaderboard.';return}
+  if(!data.name){clear();msg.textContent='Sign in on the Profile tab to see the leaderboard.';return}
   msg.textContent='Loading...';
   try{
     await sync();
@@ -843,14 +972,14 @@ setInterval(()=>{
 $('change').onsubmit=async e=>{
   e.preventDefault();
   const oldPass=$('oldpass').value,newPass=$('newpass').value,say=t=>$('passmsg').textContent=t;
-  if(newPass!==$('newpass2').value){say('The new passcodes do not match.');return}
+  if(newPass!==$('newpass2').value){say('The new passwords do not match.');return}
   try{
     // the server checks the old passcode before changing anything
     const r=await fetch('/api/password',{method:'POST',headers:{'content-type':'application/json','x-student':encodeURIComponent(data.name),'x-passcode':encodeURIComponent(oldPass)},body:JSON.stringify({newPass})});
     const j=await r.json();
     if(!r.ok)throw new Error(j.error);
-    data.pass=newPass;save();$('change').reset();say('Passcode changed. Log in again on your other devices.');
-  }catch(x){say(x.message||'Could not change the passcode.')}
+    data.pass=newPass;save();$('change').reset();say('Password changed. Sign in again on your other devices.');
+  }catch(x){say(x.message||'Could not change the password.')}
 };
 const talk=[];
 const bubble=(text,me)=>{const d=el('div',{className:me?'msg me':'msg',textContent:text});$('chat').append(d);d.scrollIntoView({block:'nearest'});return d};
@@ -858,7 +987,7 @@ $('ask').onsubmit=async e=>{
   e.preventDefault();
   const text=$('question').value.trim(),button=$('ask').querySelector('button');
   if(!text||button.disabled)return;
-  if(!data.name){$('aimsg').textContent='Log in on the Profile tab to ask questions.';return}
+  if(!data.name){$('aimsg').textContent='Sign in on the Profile tab to ask questions.';return}
   button.disabled=true;$('aimsg').textContent='Thinking...';
   const mine=bubble(text,true);
   try{
