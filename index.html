@@ -60,7 +60,8 @@ textarea{width:100%;font:inherit;padding:10px 14px;border-radius:16px;border:1px
 .notice{border-radius:18px;padding:12px 16px;margin-bottom:14px;background:#fde68a;color:#422006;font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#users li{flex-wrap:wrap}#detail{margin:8px 0;white-space:pre-line}
 .dash{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dash div{background:var(--soft);border-radius:16px;padding:10px;text-align:center}.dash b{display:block;font-size:22px}
-#users button,#courselist button,#catlist button,#requests button{padding:6px 10px;font-size:13px}#users li,#courselist li,#catlist li,#requests li,#loose li{flex-wrap:wrap}#loose button{padding:6px 10px;font-size:13px}#users li .t,#courselist li .t,#requests li .t{flex:1 0 100%}#log{max-height:220px;overflow:auto}
+details summary{cursor:pointer;margin-top:10px}#history{max-height:260px;overflow:auto}#atabs button{padding:8px 12px;font-size:13px}#users li .mute{white-space:pre-line}#times li,#idle li,#access li{flex-wrap:wrap}
+#users button,#courselist button,#catlist button,#requests button,#access button{padding:6px 10px;font-size:13px}#users li,#courselist li,#catlist li,#requests li,#loose li{flex-wrap:wrap}#loose button{padding:6px 10px;font-size:13px}#users li .t,#courselist li .t,#requests li .t{flex:1 0 100%}#log{max-height:220px;overflow:auto}
 #avatar{overflow:hidden;flex:none}#avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 img.pic{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none;vertical-align:middle;margin-right:6px}
 #users li img.pic+.t{flex:1 0 calc(100% - 50px)}
@@ -75,6 +76,7 @@ nav button{background:none;border:0;padding:10px 8px;font-size:13px;white-space:
 <header><h1 id="hello">Study Room</h1><span><button id="install" hidden>Install app</button> <button id="theme" aria-label="Change theme">☀</button></span></header>
 <main>
 <div id="home">
+  <div class="notice" id="verified" hidden></div>
   <div class="notice" id="announce" hidden></div>
   <div id="continue"></div>
   <div class="duo"><div style="background:#7c3aed"><b id="homeToday">0m</b>today</div><div style="background:#047857"><b id="homeStreak">0</b>day streak</div></div>
@@ -118,7 +120,8 @@ nav button{background:none;border:0;padding:10px 8px;font-size:13px;white-space:
 <div id="profile" hidden>
   <section><h2>My profile</h2>
     <div class="who"><div id="avatar">?</div><div><h3 id="who"></h3><div class="mute">Student member</div><button id="logout" hidden>Log out</button></div></div>
-    <div id="photobox" hidden><input id="photo" type="file" accept="image/*" hidden><div class="row"><button type="button" id="addphoto">Add photo</button><button type="button" id="removephoto">Remove photo</button></div><p id="photomsg" class="mute" role="status"></p></div>
+    <button type="button" id="toadmin" hidden>Open admin panel</button>
+    
     <div id="switcher" hidden><h3>Accounts on this device</h3><div class="row" id="accounts"></div></div>
     <form id="login">
       <input id="name" type="text" placeholder="Username" autocomplete="username" required>
@@ -138,28 +141,42 @@ nav button{background:none;border:0;padding:10px 8px;font-size:13px;white-space:
     <div class="line"><span class="mute">Studying since</span><b id="since">-</b></div>
     <div class="line"><span class="mute">Courses completed</span><b id="finished">0</b></div>
     <div class="bars" id="bars"></div>
+    
+    
+  </section>
+  <section><h2>Time spent</h2><div class="dash" id="spent"></div><details><summary>Date-wise history</summary><div id="history" class="mute"></div></details></section>
+  <section id="planbox" hidden><h2>My plan</h2><p id="plantext"></p><p class="mute" id="aitext"></p><p class="mute">Plus ₹49/month: 20 AI questions a day, add your own playlists.<br>Pro ₹99/month: 50 AI questions a day, playlists, PDF report, certificates.</p><p class="mute" id="paytext"></p></section>
+  <section id="settingsbox" hidden><h2>Settings</h2><div id="photobox" hidden><input id="photo" type="file" accept="image/*" hidden><div class="row"><button type="button" id="addphoto">Add photo</button><button type="button" id="removephoto">Remove photo</button></div><p id="photomsg" class="mute" role="status"></p></div>
     <form id="change" hidden><h3>Change passcode</h3>
       <input id="oldpass" type="password" placeholder="Old passcode" autocomplete="current-password" required>
       <input id="newpass" type="password" placeholder="New passcode (8 or more)" minlength="8" autocomplete="new-password" required>
       <input id="newpass2" type="password" placeholder="Repeat new passcode" minlength="8" autocomplete="new-password" required>
       <button class="main">Change</button><p id="passmsg" class="mute" role="status"></p></form>
-    <p><button id="export">Export a backup</button></p>
-  </section>
+    <h3>My data</h3><p><button type="button" id="export">Download my data (CSV)</button></p></section>
+  <section id="reportbox" hidden><h2>Study report (Pro)</h2><div class="row"><select id="range" aria-label="Report period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="0">All time</option></select><button type="button" class="main" id="report">Download PDF</button></div></section>
   <div id="adminbox" hidden>
-  <section><h2>Admin: dashboard</h2><p id="adminmsg" class="mute" role="status"></p><div class="dash" id="dash"></div></section>
-  <section><h2>Playlist requests</h2><ul id="requests"></ul></section>
-  <section><h2>Students</h2>
+  <p id="adminmsg" class="mute" role="status"></p>
+  <div class="row" id="atabs"><button type="button" data-group="dash" class="main">📊 Dashboard</button><button type="button" data-group="people">👥 Users</button><button type="button" data-group="lists">🎵 Playlists</button><button type="button" data-group="courses">📚 Courses</button><button type="button" data-group="app">⚙️ App</button></div>
+  <div data-panel="dash"><section><h2>Admin: dashboard</h2><div class="dash" id="dash"></div></section>
+  <section><h2>Time spent</h2><ul id="times"></ul></section>
+  <section><h2>Inactive 7+ days</h2><ul id="idle"></ul></section></div>
+  <div data-panel="people" hidden><section><h2>User settings</h2>
     <input id="find" type="search" placeholder="Search students...">
-    <div class="row"><button id="signuptoggle"></button><button id="inactive">Inactive 7+ days</button><button id="csv">Download CSV</button></div>
-    <ul id="users"></ul><div id="detail" class="mute"></div></section>
-  <section><h2>Categories</h2><form id="catform" class="row"><input id="catname" placeholder="New category, e.g. CSE 3rd Sem" maxlength="40" required><button class="main">Create</button></form><ul id="catlist"></ul></section>
+    <div class="row"><button id="signuptoggle"></button><button id="inactive">Inactive 7+ days</button></div>
+    <ul id="users"></ul><div id="detail" class="mute"></div></section></div>
+  <div data-panel="lists" hidden><section><h2>Playlist requests</h2><ul id="requests"></ul></section>
+  <section><h2>Playlist access</h2><ul id="access"></ul></section>
+  <section><h2>User added playlists</h2><p class="mute">Not in any category yet. Tap Set category, choose one, then Save course.</p><ul id="loose"></ul></section></div>
+  <div data-panel="courses" hidden><section><h2>Categories</h2><form id="catform" class="row"><input id="catname" placeholder="New category, e.g. CSE 3rd Sem" maxlength="40" required><button class="main">Create</button></form><ul id="catlist"></ul></section>
   <section><h2>Courses</h2>
     <form id="courseform"><input id="cname" placeholder="Course name" maxlength="60" required><select id="ccat" aria-label="Category" style="width:100%;margin-bottom:8px"></select><textarea id="clinks" rows="4" placeholder="Paste a playlist link, or video links one per line (top line shows first)" required></textarea><button class="main">Save course</button></form>
     <ul id="courselist"></ul>
-    <h3>Added by users</h3><p class="mute">Not in any category yet. Tap Set category, choose one, then Save course.</p><ul id="loose"></ul></section>
-  <section><h2>Announcement</h2><textarea id="notice" rows="2" maxlength="300" placeholder="Message for everyone (leave empty to remove)"></textarea><button class="main" id="publish">Publish</button></section>
-  <section><h2>AI limit</h2><p class="mute">Questions per student per day. 0 switches AI off.</p><form id="aiform" class="row"><input id="ailimit" type="number" min="0" max="200" required><button class="main">Save</button></form></section>
-  <section><h2>Activity log</h2><div id="log" class="mute"></div></section>
+    </section></div>
+  <div data-panel="app" hidden><section><h2>Announcement</h2><textarea id="notice" rows="2" maxlength="300" placeholder="Message for everyone (leave empty to remove)"></textarea><button class="main" id="publish">Publish</button></section>
+  <section><h2>Free AI limit</h2><p class="mute">Questions per day on the Free plan. Plus gets 20, Pro 50. 0 switches AI off.</p><form id="aiform" class="row"><input id="ailimit" type="number" min="0" max="200" required><button class="main">Save</button></form></section>
+  <section><h2>Payment info</h2><p class="mute">Shown to users on their Profile.</p><form id="payform"><input id="payinfo" maxlength="200" placeholder="e.g. UPI: name@bank, then send the reference to admin"><button class="main">Save</button></form></section>
+  <section><h2>Report</h2><button id="csv">Download CSV</button></section>
+  <section><h2>Activity log</h2><div id="log" class="mute"></div></section></div>
   </div>
 </div>
 </main>
@@ -258,6 +275,8 @@ setInterval(()=>{
   if(!ready||!current||player.getPlayerState()!==1)return;
   if(player.getVideoData().video_id!==current.id)return;
   current.pos=player.getCurrentTime();current.u=Date.now();
+  const length=player.getDuration();
+  if(length>0)current.seen=(current.seen||0)|1<<Math.min(19,Math.floor(current.pos/length*20));
   const k=dayKey()+'|'+current.id;data.mine[k]=(data.mine[k]||0)+gap;
   save();stats();
 },1000);
@@ -346,6 +365,7 @@ function card(n){
     el('button',{className:'main',textContent:'Open',onclick:()=>open_(n)}));
   else actions.append(el('button',{className:'main',textContent:'Enroll',onclick:()=>enroll(c)}));
   if(all.length&&c?.playlist)actions.append(el('button',{textContent:'Update',onclick:()=>enroll(c)}));
+  if(data.plan==='pro'&&all.length&&done===all.length&&adminCourses.some(a=>a.name===n))actions.append(el('button',{textContent:'🏆 Certificate',onclick:()=>certificate(n)}));
   const body=el('div',{className:'body'},el('h3',{textContent:n}),actions);
   if(all.length)body.append(el('div',{className:'mute',textContent:`${done}/${all.length} lectures done - ${Math.round(done/all.length*100)}%`}),el('progress',{max:all.length,value:done}));
   return el('div',{className:'card'},cover,body);
@@ -411,7 +431,22 @@ async function savePhoto(image){
     $('photomsg').textContent=image?'Photo saved.':'Photo removed.';
   }catch(e){$('photomsg').textContent=e.message}
 }
+const span=(days,n)=>n?[...Array(n).keys()].reduce((a,i)=>a+(days[dayKey(i)]||0),0):Object.values(days).reduce((a,b)=>a+b,0);
+const sortedDays=(days,n)=>Object.entries(days).filter(([k,s])=>s>0&&(!n||[...Array(n).keys()].some(i=>dayKey(i)===k)))
+  .map(([k,s])=>{const[y,m,d]=k.split('-');return{date:y+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0'),s}}).sort((a,b)=>b.date.localeCompare(a.date));
+function panels(){
+  const inside=!!data.name,days=totals(0,data.days);
+  $('planbox').hidden=$('settingsbox').hidden=!inside;$('reportbox').hidden=!inside||data.plan!=='pro';
+  if(!inside)$('toadmin').hidden=true;
+  $('spent').replaceChildren(...[[1,'today'],[7,'7 days'],[30,'30 days'],[0,'all time']].map(([n,t])=>el('div',{},el('b',{textContent:fmt(span(days,n))}),t)));
+  const rows=sortedDays(days,0);
+  $('history').replaceChildren(...(rows.length?rows.map(r=>el('div',{className:'line'},r.date,el('b',{textContent:fmt(r.s)}))):[el('p',{textContent:'No study time yet.'})]));
+  $('plantext').textContent=data.admin?'Pro (admin, always active)':data.plan?(data.plan==='pro'?'Pro':'Plus')+' till '+data.until:'Free';
+  const q=data.ai;
+  $('aitext').textContent=!q?'':q.off?'Ask AI is switched off.':`AI left today: ${q.left} (daily ${q.base} + study ${q.reward} + grace ${q.grace}). Study 1 hour to earn 2, up to 10 a day.`;
+}
 function account(){
+  panels();
   const inside=!!data.name,waiting=data.requested||data.pendingRequest;
   $('ownbox').hidden=!data.canAdd;$('needaccess').hidden=!!data.canAdd;
   $('request').hidden=!inside||waiting;
@@ -445,10 +480,10 @@ async function sync(){
     for(const n of j.lectures){
       const l=data.lectures.find(v=>v.id===n.id);
       if(!l){data.lectures.push(n);sent[n.id]=n.u}
-      else if(n.u>l.u){Object.assign(l,n);sent[n.id]=n.u}
+      else{const seen=(l.seen||0)|(n.seen||0);if(n.u>l.u){Object.assign(l,n);sent[n.id]=n.u}l.seen=seen}
     }
     data.days=j.days;data.watched=j.watched;
-    data.canAdd=j.me.canAdd;data.requested=j.me.requested;delete data.pendingRequest;
+    data.canAdd=j.me.canAdd;data.plan=j.me.plan;data.until=j.me.until;data.ai=j.me.ai;data.admin=j.me.admin;data.requested=j.me.requested;delete data.pendingRequest;
     if(j.me.avatar!==undefined)data.avatar=j.me.avatar;data.avatarV=j.me.avatarV;
     data.fullname=j.me.fullname;if(data.fullname)delete data.pendingName;
     save();render();
@@ -490,6 +525,9 @@ async function admin(body={}){
     adminData=j;$('adminbox').hidden=false;
     if(document.activeElement!==$('notice'))$('notice').value=j.announcement;
     if(document.activeElement!==$('ailimit'))$('ailimit').value=j.aiLimit;
+    if(document.activeElement!==$('payinfo'))$('payinfo').value=j.payInfo;
+    $('paytext').textContent=j.payInfo;
+    $('toadmin').hidden=false;
     drawAdmin();
     $('adminmsg').textContent=body.action&&body.action!=='detail'?'Done.':'';
     if(j.detail)$('detail').textContent=j.detail.name+'\nCourses:\n'+(j.detail.courses.map(c=>`${c.course}: ${c.done}/${c.total}`).join('\n')||'none')+'\nRecent days:\n'+(j.detail.days.map(d=>`${d.day}: ${fmt(Number(d.seconds))}`).join('\n')||'none');
@@ -498,6 +536,12 @@ async function admin(body={}){
   }catch(e){$('adminmsg').textContent='Could not load the admin panel.'}
 }
 const line=(title,sub,...buttons)=>el('li',{},el('div',{className:'t'},title,el('div',{className:'mute',textContent:sub})),...buttons);
+function adminTab(name){
+  document.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);
+  document.querySelectorAll('#atabs button').forEach(b=>b.className=b.dataset.group===name?'main':'');
+}
+document.querySelectorAll('#atabs button').forEach(b=>b.onclick=()=>adminTab(b.dataset.group));
+const none=text=>[el('p',{className:'mute',textContent:text})];
 function drawAdmin(){
   const {users,courses,categories,log,loose}=adminData,q=$('find').value.toLowerCase();
   const asked=users.filter(u=>u.requested),students=users.filter(u=>!u.admin);
@@ -505,14 +549,27 @@ function drawAdmin(){
   $('requests').replaceChildren(...(asked.length?asked.map(u=>line(u.fullname||u.name,'@'+u.name+' wants to add playlists',btn('Approve',()=>admin({action:'approve',name:u.name})),btn('Reject',()=>admin({action:'reject',name:u.name})))):[el('p',{className:'mute',textContent:'No pending requests.'})]));
   $('signuptoggle').textContent='Sign-up: '+(adminData.signup?'ON':'OFF');
   $('inactive').className=onlyInactive?'main':'';
+  const times=students.slice().sort((a,b)=>b.t7-a.t7||b.seconds-a.seconds);
+  $('times').replaceChildren(...(times.length?times.map(u=>line(u.fullname||u.name,`Today ${fmt(Number(u.t1))} \u00b7 7 days ${fmt(Number(u.t7))} \u00b7 30 days ${fmt(Number(u.t30))} \u00b7 All ${fmt(Number(u.seconds))}`)):none('No students yet.')));
+  const idle=students.filter(u=>!u.last||u.last<=isoDay(7));
+  $('idle').replaceChildren(...(idle.length?idle.map(u=>line(u.fullname||u.name,'@'+u.name+' \u00b7 last studied: '+(u.last||'never'))):none('Nobody.')));
+  const allowedUsers=users.filter(u=>!u.admin&&(u.can_add||u.plan));
+  $('access').replaceChildren(...(allowedUsers.length?allowedUsers.map(u=>line(u.fullname||u.name,u.plan?'Has access through the '+u.plan+' plan':'Approved by admin',...(u.can_add?[btn('Remove access',()=>admin({action:'revoke',name:u.name}))]:[]))):none('No students have access.')));
   const shown=users.filter(u=>(u.name+' '+u.fullname).toLowerCase().includes(q)&&(!onlyInactive||(!u.admin&&(!u.last||u.last<=isoDay(7)))));
   $('users').replaceChildren(...shown.map(u=>{
     const act=(label,action,ask)=>btn(label,()=>{if(!ask||confirm(ask))admin({action,name:u.name})});
-    const li=line((u.fullname||u.name)+(u.admin?' (admin)':'')+(u.blocked?' (blocked)':''),`@${u.name} \u00b7 ${fmt(Number(u.seconds))}, ${u.done} done, last: ${u.last||'never'}`);
+    const li=line((u.fullname||u.name)+(u.admin?' (admin)':'')+(u.blocked?' (blocked)':''),`@${u.name} \u00b7 ${u.done} done, last: ${u.last||'never'}\nPlan: ${u.plan||'free'}${u.until?' till '+u.until:''} \u00b7 AI: ${u.ai_custom??'default'}${u.grace?' \u00b7 grace '+u.grace:''}`);
     if(u.avatar)li.prepend(pic(u.avatar));
     li.firstChild.onclick=()=>admin({action:'detail',name:u.name});
     li.append(btn('Reset',()=>{const p=prompt('New passcode for '+u.name);if(p)admin({action:'reset',name:u.name,newPass:p})}));
     if(!u.admin)li.append(u.can_add?act('Remove playlist access','revoke'):act('Allow playlists','approve'));
+    const ask=(label,action,text,now)=>btn(label,()=>{const v=prompt(text,now);if(v!==null)admin({action,name:u.name,value:v.trim()})});
+    li.append(ask('AI limit','userLimit','Questions per day for '+u.name+' (empty = default, 0 = AI off)',u.ai_custom??''),
+      ask('Grace','grace','Extra questions for '+u.name+' (total, 0 removes)',u.grace||''));
+    if(!u.admin){
+      for(const [label,plan] of [['Plus','plus'],['Pro','pro']])li.append(btn('Activate '+label,()=>{if(confirm('Payment checked? Give '+u.name+' '+label+' for 30 days?'))admin({action:'setPlan',name:u.name,value:plan})}));
+      if(u.plan)li.append(btn('End plan',()=>{if(confirm('End the plan of '+u.name+'?'))admin({action:'setPlan',name:u.name,value:''})}));
+    }
     if(u.name!==data.name)li.append(
       u.admin?act('Remove admin','removeAdmin','Remove admin rights from '+u.name+'?'):act('Make admin','makeAdmin','Give '+u.name+' full admin control?'),
       act(u.blocked?'Unblock':'Block',u.blocked?'unblock':'block'),
@@ -531,7 +588,7 @@ function drawAdmin(){
     btn('Edit',()=>{$('cname').value=c.name;$('clinks').value=c.links;$('ccat').value=c.category;$('cname').focus()}),
     btn('Delete',()=>{if(confirm('Delete the course '+c.name+'?'))admin({action:'deleteCourse',name:c.name})}))));
   $('loose').replaceChildren(...(loose.length?loose.map(c=>line(c.name,c.count+' lectures',btn('Set category',()=>{
-    $('cname').value=c.name;$('clinks').value=c.links;$('ccat').value='';$('courseform').scrollIntoView({behavior:'smooth'});$('ccat').focus({preventScroll:true});
+    adminTab('courses');$('cname').value=c.name;$('clinks').value=c.links;$('ccat').value='';$('courseform').scrollIntoView({behavior:'smooth'});$('ccat').focus({preventScroll:true});
   }))):[el('p',{className:'mute',textContent:'None.'})]));
   $('log').replaceChildren(...(log.length?log.map(x=>el('div',{textContent:`${x.at} \u00b7 ${x.admin}: ${x.action} ${x.target}`})):[el('div',{textContent:'Nothing yet.'})]));
 }
@@ -542,6 +599,7 @@ $('publish').onclick=()=>admin({action:'announce',value:$('notice').value});
 $('aiform').onsubmit=e=>{e.preventDefault();admin({action:'aiLimit',value:$('ailimit').value})};
 $('catform').onsubmit=async e=>{e.preventDefault();if(await admin({action:'addCategory',name:$('catname').value}))$('catform').reset()};
 $('courseform').onsubmit=async e=>{e.preventDefault();if(await admin({action:'saveCourse',name:$('cname').value,links:$('clinks').value,category:$('ccat').value}))$('courseform').reset()};
+$('payform').onsubmit=e=>{e.preventDefault();admin({action:'payInfo',value:$('payinfo').value})};
 $('csv').onclick=()=>{
   // a leading quote stops spreadsheet apps treating a name as a formula
   const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
@@ -581,6 +639,7 @@ async function loadPublic(){
       return{name:c.name,category:c.category,playlist,videos:urls.filter(u=>!parse(u).list).map(url=>({url}))};
     });
     categories=j.categories||[];
+    $('paytext').textContent=j.payInfo;
     $('announce').textContent=j.announcement;$('announce').hidden=!j.announcement;
     $('signup').hidden=$('full').hidden=!j.signup;
     merge();
@@ -601,11 +660,88 @@ $('logout').onclick=async()=>{
 setInterval(sync,15000);
 document.addEventListener('visibilitychange',sync);
 
+function download(blob,name){
+  const a=el('a',{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+const courseRows=()=>mine().map(n=>{const all=inCourse(n);return{name:n,done:all.filter(l=>l.done).length,total:all.length}});
+// Only study records go into the file, never the passcode
 $('export').onclick=()=>{
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
-  a.download='study-backup.json';a.click();
+  const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+  const rows=[['Name',data.fullname||data.name],[],['Date','Minutes studied'],...sortedDays(totals(0,data.days),0).map(r=>[r.date,Math.round(r.s/60)]),
+    [],['Course','Lectures done','Total lectures'],...courseRows().map(c=>[c.name,c.done,c.total])];
+  download(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\n')],{type:'text/csv'}),'my-study-data.csv');
 };
+// A small PDF writer: each page is one picture, so Hindi names print correctly
+function makePDF(pages,w,h){
+  const enc=new TextEncoder(),parts=[],at=[];let size=0;
+  const put=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);size+=b.length};
+  const obj=(n,head,stream)=>{at[n]=size;put(n+' 0 obj\n'+head+'\n');if(stream){put('stream\n');put(stream);put('\nendstream\n')}put('endobj\n')};
+  put('%PDF-1.4\n');
+  obj(1,'<</Type/Catalog/Pages 2 0 R>>');
+  obj(2,`<</Type/Pages/Count ${pages.length}/Kids[${pages.map((p,i)=>(3+i*3)+' 0 R').join(' ')}]>>`);
+  pages.forEach((c,i)=>{
+    const n=3+i*3,jpg=Uint8Array.from(atob(c.toDataURL('image/jpeg',.92).split(',')[1]),x=>x.charCodeAt(0)),draw=`q ${w} 0 0 ${h} 0 0 cm /P Do Q`;
+    obj(n,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Resources<</XObject<</P ${n+2} 0 R>>>>/Contents ${n+1} 0 R>>`);
+    obj(n+1,`<</Length ${draw.length}>>`,draw);
+    obj(n+2,`<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>`,jpg);
+  });
+  const xref=size,count=3+pages.length*3;
+  put(`xref\n0 ${count}\n0000000000 65535 f \n`);
+  for(let n=1;n<count;n++)put(String(at[n]).padStart(10,'0')+' 00000 n \n');
+  put(`trailer\n<</Size ${count}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+function sheet(width,height){
+  const c=el('canvas',{width,height}),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,width,height);
+  const write=(text,left,top,size=30,bold,color='#2b1b17')=>{x.fillStyle=color;x.font=(bold?'bold ':'')+size+'px sans-serif';x.fillText(text,left,top,width-left-60)};
+  return{c,x,write};
+}
+$('report').onclick=()=>{
+  const n=Number($('range').value),days=totals(0,data.days),pages=[];let page,y;
+  const next=()=>{page=sheet(1240,1754);pages.push(page.c);y=110};
+  const row=(text,size,bold,color)=>{if(y>1680)next();page.write(text,90,y,size,bold,color);y+=(size||30)+20};
+  next();
+  row('Study Room: study report',54,true,'#c2410c');
+  row(data.fullname||data.name,40,true);
+  row($('range').selectedOptions[0].text+', made on '+new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}));
+  row('Total study time: '+fmt(span(days,n)),36,true);
+  y+=20;row('Courses',36,true);
+  for(const c of courseRows())row(`${c.name}: ${c.done} of ${c.total} lectures done`);
+  y+=20;row('Date-wise study time',36,true);
+  for(const r of sortedDays(days,n))row(r.date+'   '+fmt(r.s));
+  download(makePDF(pages,595,842),'study-report.pdf');
+};
+async function certificate(course){
+  await sync();
+  try{
+    const r=await fetch('/api/cert',{method:'POST',headers:{'content-type':'application/json','x-student':encodeURIComponent(data.name),'x-passcode':encodeURIComponent(data.pass)},body:JSON.stringify({course})});
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error||'Server error '+r.status);
+    const{c,x}=sheet(1754,1240);
+    x.strokeStyle='#c2410c';x.lineWidth=14;x.strokeRect(40,40,1674,1160);x.lineWidth=3;x.strokeRect(66,66,1622,1108);
+    x.textAlign='center';
+    const fit=(text,top,size,bold,color='#2b1b17')=>{x.fillStyle=color;x.font=(bold?'bold ':'')+size+'px serif';x.fillText(text,877,top,1500)};
+    fit('Certificate of Completion',260,84,true,'#c2410c');
+    fit('This is to certify that',380,38);
+    fit(j.fullname,490,72,true);
+    fit('has completed the course',580,38);
+    fit(j.course,680,56,true);
+    fit('on Study Room, '+j.date,770,34);
+    fit('Sandeep Kumar',950,54,false);
+    x.lineWidth=2;x.beginPath();x.moveTo(677,975);x.lineTo(1077,975);x.stroke();
+    fit('Signature',1015,28);
+    fit('Certificate ID: '+j.id,1095,28,true);
+    fit('Check it at '+location.origin+'/?verify='+j.id,1140,26);
+    download(makePDF([c],842,595),'certificate.pdf');
+  }catch(e){alert(e.message)}
+}
+const verify=new URLSearchParams(location.search).get('verify');
+if(verify)fetch('/api/cert?id='+encodeURIComponent(verify)).then(r=>r.json()).then(j=>{
+  $('verified').hidden=false;
+  $('verified').textContent=j.id?`✅ Genuine certificate ${j.id}: ${j.fullname} completed ${j.course} on ${j.date}.`:'❌ '+(j.error||'Could not check the certificate.');
+}).catch(()=>{});
+$('toadmin').onclick=()=>$('adminbox').scrollIntoView({behavior:'smooth'});
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
 $('search').oninput=render;
 const theme=t=>document.documentElement.dataset.theme=t;
@@ -685,7 +821,7 @@ $('ask').onsubmit=async e=>{
     const j=await r.json();
     if(!r.ok)throw new Error(j.error);
     talk.push({role:'user',text},{role:'model',text:j.answer});
-    bubble(j.answer);$('question').value='';$('aimsg').textContent=j.left+' questions left today';
+    bubble(j.answer);$('question').value='';$('aimsg').textContent=j.left+' questions left today';sync();
   }catch(x){mine.remove();$('aimsg').textContent=x.message||'Could not reach the AI.'}
   button.disabled=false;
 };
