@@ -65,11 +65,22 @@ details summary{cursor:pointer;margin-top:10px}#history{max-height:260px;overflo
 #avatar{overflow:hidden;flex:none}#avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 img.pic{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none;vertical-align:middle;margin-right:6px}
 #users li img.pic+.t{flex:1 0 calc(100% - 50px)}
+.board{background:#241340;color:#fff;text-align:center}.board h2{color:#facc15;font-size:28px;margin-bottom:4px}.board .rule,#boardmsg{margin:4px 0 10px}
+.board .row{justify-content:center}.board .row button:not(.main){background:#3d2d5f;color:#fff}
+#podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:16px 0}.place{flex:1;min-width:0;max-width:33%}
+.circle{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#fb923c;color:#fff;font-weight:bold;flex:none}
+.circle img{width:100%;height:100%;object-fit:cover}.place .circle{width:62px;height:62px;font-size:26px;border:4px solid;margin-bottom:6px}
+.step{display:flex;flex-direction:column;border-radius:16px;padding:10px 4px;color:#1f1033}.step b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.step span{font-size:13px}.step strong{font-size:34px}
+.p1 .step{background:#facc15;min-height:170px}.p2 .step{background:#cbd5e1;min-height:145px}.p3 .step{background:#d98c50;min-height:125px}
+.p1 .circle{border-color:#facc15}.p2 .circle{border-color:#cbd5e1}.p3 .circle{border-color:#d98c50}.place.you b{text-decoration:underline}
+#ranks{list-style:none;padding:0;margin:0;text-align:left}#ranks li{display:flex;align-items:center;gap:10px;background:#3d2d5f;border-radius:32px;padding:8px 14px;margin-bottom:8px}
+#ranks li.you{background:#ea580c}#ranks li>b{width:26px;text-align:center}#ranks .t{min-width:0;flex:1;font-weight:bold}#ranks small{display:block;font-weight:normal;opacity:.85}#ranks em{font-style:normal;font-weight:bold;color:#facc15;white-space:nowrap}#ranks li.you em{color:#fff}
 nav{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:520px;margin:auto;display:flex;justify-content:space-around;border-radius:32px;padding:8px;background:var(--nav);z-index:5}
 nav button{background:none;border:0;padding:10px 8px;font-size:13px;white-space:nowrap}
 #chat{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
 .msg{border-radius:16px;padding:10px 14px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);align-self:flex-start;max-width:92%}
 .msg.me{align-self:flex-end;background:var(--accent);color:#fff}
+nav button{flex:1;min-width:0;padding:6px 2px;font-size:11px;line-height:1.5}nav button i{display:block;font-style:normal;font-size:18px}
 </style>
 </head>
 <body>
@@ -102,6 +113,11 @@ nav button{background:none;border:0;padding:10px 8px;font-size:13px;white-space:
     <div id="chat"></div>
     <form id="ask"><textarea id="question" rows="3" maxlength="2000" placeholder="Type your doubt..." required></textarea><button class="main">Send</button></form>
     <p id="aimsg" class="mute" role="status"></p></section>
+</div>
+<div id="board" hidden>
+  <section class="board"><h2>TOP LEARNERS</h2><p class="rule">1 point = 1 minute watched</p>
+    <div class="row" id="periods"><button type="button" data-period="1">Today</button><button type="button" data-period="7" class="main">7 days</button><button type="button" data-period="30">30 days</button><button type="button" data-period="0">All time</button></div>
+    <p id="boardmsg" role="status"></p><div id="podium"></div><ol id="ranks"></ol></section>
 </div>
 <div id="watch" class="off">
   <p><button id="goback">‹ Back</button></p>
@@ -182,10 +198,11 @@ nav button{background:none;border:0;padding:10px 8px;font-size:13px;white-space:
 </main>
 <div id="askname" hidden><form id="nameform"><h2>What is your name?</h2><input id="newname" placeholder="Your full name" minlength="2" maxlength="50" autocomplete="name" required><button class="main">Save</button></form></div>
 <nav>
-  <button data-tab="home" class="on">🏠 Home</button>
-  <button data-tab="courses">📖 Courses</button>
-  <button data-tab="ai">✨ Ask AI</button>
-  <button data-tab="profile">👤 Profile</button>
+  <button data-tab="home" class="on"><i>🏠</i>Home</button>
+  <button data-tab="courses"><i>📖</i>Courses</button>
+  <button data-tab="ai"><i>✨</i>Ask AI</button>
+  <button data-tab="board"><i>🏆</i>Ranks</button>
+  <button data-tab="profile"><i>👤</i>Profile</button>
 </nav>
 <script>
 const KEY='studyroom';
@@ -319,11 +336,12 @@ const inCourse=n=>{
 const mine=()=>[...new Set(data.lectures.filter(l=>!l.deleted).map(l=>l.subject||'General'))].sort();
 
 function show(tab){
-  for(const id of ['home','courses','ai','profile'])$(id).hidden=id!==tab;
+  for(const id of ['home','courses','ai','board','profile'])$(id).hidden=id!==tab;
   $('watch').classList.toggle('off',tab!=='watch');
   if(tab!=='watch'&&ready&&!importing)player.pauseVideo();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===(tab==='watch'?'courses':tab)));
   scrollTo(0,0);
+  if(tab==='board')leaderboard();
 }
 
 function enroll(c){
@@ -736,6 +754,33 @@ async function certificate(course){
     download(makePDF([c],842,595),'certificate.pdf');
   }catch(e){alert(e.message)}
 }
+let period=7,asked=0;
+async function leaderboard(){
+  const turn=++asked,msg=$('boardmsg');
+  const clear=()=>{$('podium').replaceChildren();$('ranks').replaceChildren()};
+  if(!data.name){clear();msg.textContent='Log in on the Profile tab to see the leaderboard.';return}
+  msg.textContent='Loading...';
+  try{
+    await sync();
+    const r=await fetch('/api/leaderboard',{method:'POST',headers:{'content-type':'application/json','x-student':encodeURIComponent(data.name),'x-passcode':encodeURIComponent(data.pass)},body:JSON.stringify({period})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||'Server error '+r.status);
+    if(turn!==asked)return; // a newer choice was made meanwhile
+    const circle=u=>{const c=el('span',{className:'circle'});face(c,u.avatar,u.name);return c};
+    const top=j.list.filter(u=>u.points>0).slice(0,3),rest=j.list.slice(top.length);
+    // second, first, third, like a podium
+    $('podium').replaceChildren(...[1,0,2].filter(i=>top[i]).map(i=>{const u=top[i];
+      return el('div',{className:'place p'+(i+1)+(u.you?' you':'')},circle(u),el('div',{className:'step'},el('b',{textContent:u.you?'You':u.name}),el('span',{textContent:u.points+' pts'}),el('span',{textContent:fmt(u.seconds)}),el('strong',{textContent:u.rank})));}));
+    $('ranks').replaceChildren(...rest.map(u=>el('li',{className:u.you?'you':''},el('b',{textContent:u.rank}),circle(u),
+      el('div',{className:'t'},u.you?'You':u.name,el('small',{textContent:fmt(u.seconds)+' studied'})),el('em',{textContent:u.points+' pts'}))));
+    msg.textContent=top.length?'':'No study time yet. Play a lecture to earn points.';
+  }catch(e){if(turn===asked){clear();msg.textContent=e.message}}
+}
+document.querySelectorAll('#periods button').forEach(b=>b.onclick=()=>{
+  period=Number(b.dataset.period);
+  document.querySelectorAll('#periods button').forEach(v=>v.className=v===b?'main':'');
+  leaderboard();
+});
 const verify=new URLSearchParams(location.search).get('verify');
 if(verify)fetch('/api/cert?id='+encodeURIComponent(verify)).then(r=>r.json()).then(j=>{
   $('verified').hidden=false;
