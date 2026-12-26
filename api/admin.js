@@ -26,11 +26,32 @@ export default async function handler(req, res) {
       await sql`UPDATE st_users SET can_add = ${action === 'approve'}, requested = false WHERE name = ${target}`;
     } else if (action === 'reject') {
       await sql`UPDATE st_users SET requested = false WHERE name = ${target}`;
+    } else if (action === 'setPlan') {
+      if (!['plus', 'pro', ''].includes(value)) return fail('Unknown plan');
+      // Renewing the same plan adds 30 days after the current end date
+      if (value) await sql`UPDATE st_users SET plan_until = (CASE WHEN plan = ${value} AND plan_until > now() THEN plan_until ELSE now() END) + interval '30 days', plan = ${value} WHERE name = ${target}`;
+      else await sql`UPDATE st_users SET plan = '', plan_until = NULL WHERE name = ${target}`;
+      logAs = target + ': ' + (value || 'free');
+    } else if (action === 'userLimit') {
+      const n = Number(value);
+      if (value === '') await sql`UPDATE st_users SET ai_custom = NULL WHERE name = ${target}`;
+      else if (!Number.isInteger(n) || n < 0 || n > 200) return fail('AI limit: 0 to 200');
+      else await sql`UPDATE st_users SET ai_custom = ${n} WHERE name = ${target}`;
+      logAs = target + ': ' + (value === '' ? 'default' : n);
+    } else if (action === 'grace') {
+      const n = Number(value);
+      if (!Number.isInteger(n) || n < 0 || n > 1000) return fail('Grace: 0 to 1000');
+      await sql`UPDATE st_users SET grace = ${n} WHERE name = ${target}`;
+      logAs = target + ': ' + n;
+    } else if (action === 'payInfo') {
+      logAs = String(value).trim().slice(0, 200);
+      await set('pay_info', logAs);
     } else if (action === 'delete') {
       await sql.transaction([
         sql`DELETE FROM st_study WHERE student = ${target}`,
         sql`DELETE FROM st_lectures WHERE student = ${target}`,
         sql`DELETE FROM st_chat WHERE student = ${target}`,
+        sql`DELETE FROM st_certs WHERE student = ${target}`,
         sql`DELETE FROM st_users WHERE name = ${target}`
       ]);
     } else if (action === 'detail') {
@@ -93,7 +114,13 @@ export default async function handler(req, res) {
     if (action !== 'list' && action !== 'detail') await sql`INSERT INTO st_log (admin, action, target) VALUES (${me.name}, ${action}, ${logAs})`;
 
     const users = await sql`SELECT u.name, u.fullname, u.avatar, u.admin, u.blocked, u.can_add, u.requested,
+      u.ai_custom, u.grace,
+      CASE WHEN u.admin THEN 'pro' WHEN u.plan_until > now() THEN u.plan ELSE '' END AS plan,
+      CASE WHEN NOT u.admin AND u.plan_until > now() THEN to_char(u.plan_until AT TIME ZONE 'Asia/Kolkata', 'DD Mon') ELSE '' END AS until,
       COALESCE((SELECT SUM(seconds) FROM st_study s WHERE s.student = u.name), 0) AS seconds,
+      COALESCE((SELECT SUM(seconds) FROM st_study s WHERE s.student = u.name AND to_date(day, 'YYYY-MM-DD') >= (now() AT TIME ZONE 'Asia/Kolkata')::date), 0) AS t1,
+      COALESCE((SELECT SUM(seconds) FROM st_study s WHERE s.student = u.name AND to_date(day, 'YYYY-MM-DD') > (now() AT TIME ZONE 'Asia/Kolkata')::date - 7), 0) AS t7,
+      COALESCE((SELECT SUM(seconds) FROM st_study s WHERE s.student = u.name AND to_date(day, 'YYYY-MM-DD') > (now() AT TIME ZONE 'Asia/Kolkata')::date - 30), 0) AS t30,
       (SELECT MAX(to_date(day, 'YYYY-MM-DD'))::text FROM st_study s WHERE s.student = u.name) AS last,
       (SELECT COUNT(*) FROM st_lectures l WHERE l.student = u.name AND l.done AND NOT l.deleted) AS done
       FROM st_users u ORDER BY u.name`;
