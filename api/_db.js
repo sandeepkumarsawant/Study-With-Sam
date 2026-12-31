@@ -36,6 +36,7 @@ async function setup(sql) {
   await sql`ALTER TABLE st_users ADD COLUMN IF NOT EXISTS reset_req boolean NOT NULL DEFAULT false`;
   await sql`CREATE TABLE IF NOT EXISTS st_orders (id serial PRIMARY KEY, student text NOT NULL, plan text NOT NULL, utr text NOT NULL UNIQUE, status text NOT NULL DEFAULT 'pending', at timestamptz NOT NULL DEFAULT now())`;
   await sql`CREATE TABLE IF NOT EXISTS st_contact (student text NOT NULL, day date NOT NULL, n int NOT NULL, PRIMARY KEY (student, day))`;
+  await sql`CREATE TABLE IF NOT EXISTS st_items (student text NOT NULL, id text NOT NULL, kind text NOT NULL, body text NOT NULL, updated bigint NOT NULL DEFAULT 0, deleted boolean NOT NULL DEFAULT false, PRIMARY KEY (student, id))`;
   await sql`CREATE TABLE IF NOT EXISTS st_settings (key text PRIMARY KEY, value text NOT NULL)`;
 }
 

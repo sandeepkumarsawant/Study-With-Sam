@@ -74,6 +74,7 @@ export default async function handler(req, res) {
         sql`DELETE FROM st_orders WHERE student = ${target}`,
         sql`DELETE FROM st_contact WHERE student = ${target}`,
         sql`DELETE FROM st_certs WHERE student = ${target}`,
+        sql`DELETE FROM st_items WHERE student = ${target}`,
         sql`DELETE FROM st_users WHERE name = ${target}`
       ]);
     } else if (action === 'detail') {
@@ -91,6 +92,11 @@ export default async function handler(req, res) {
       if (!Number.isInteger(n) || n < 0 || n > 200) return fail('AI limit: 0 to 200');
       logAs = String(n);
       await set('ai_limit', logAs);
+    } else if (action === 'neetTable') {
+      const t = String(value).trim().slice(0, 5000);
+      if (t && !t.split('\n').every(l => /^\s*\d{1,3}\s*,\s*\d{1,8}\s*$/.test(l))) return fail('Each line: marks,rank');
+      await set('neet_table', t);
+      logAs = t ? 'updated' : 'removed';
     } else if (action === 'addCategory') {
       const c = target.trim().slice(0, 40);
       if (!c || c === 'All' || c === 'Other') return fail('Choose another category name');
