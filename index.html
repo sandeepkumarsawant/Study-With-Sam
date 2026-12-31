@@ -94,6 +94,12 @@ nav button{flex:1;min-width:0;padding:6px 2px;font-size:11px;line-height:1.5}nav
 .answer{white-space:pre-wrap;overflow-wrap:anywhere}#settingsbox>details{border-top:1px solid var(--edge);padding:4px 0 8px}#settingsbox summary{font-weight:700;padding:6px 0}
 body.theater header,body.theater nav,body.theater #list,body.theater #coursename,body.theater #notesbox,body.theater #listtools{display:none}body.theater main{max-width:none;padding:4px}
 body.calm *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+/* lecture video: edge to edge, stays on top while the page scrolls */
+#stage{position:sticky;top:0;z-index:4;margin:0 -16px 12px;padding-top:env(safe-area-inset-top);background:#000}
+#stage .video{border-radius:0;width:min(100%,124vh);margin:auto}
+body.theater #stage{margin:0 -4px 8px}
+#frame:fullscreen{aspect-ratio:auto;width:100%;height:100%;margin:0;background:#000;overflow:hidden}
+#frame:fullscreen #zoom{width:100%!important;height:100%!important}
 </style>
 </head>
 <body>
@@ -136,7 +142,8 @@ body.calm *{animation:none!important;transition:none!important;scroll-behavior:a
 <div id="tools" hidden></div>
 <div id="watch" class="off">
   <p><button id="goback">‹ Back</button></p>
-  <section><div class="video" id="frame"><div id="zoom"><div id="player"></div></div></div>
+  <div id="stage"><div class="video" id="frame"><div id="zoom"><div id="player"></div></div></div></div>
+  <section>
     <div class="zoombar">
       <button data-zoom="1" class="main">1x</button><button data-zoom="1.5">1.5x</button><button data-zoom="2">2x</button>
       <span id="pan" hidden><button data-pan="-1,0" aria-label="Move left">◀</button><button data-pan="0,-1" aria-label="Move up">▲</button><button data-pan="0,1" aria-label="Move down">▼</button><button data-pan="1,0" aria-label="Move right">▶</button></span>
