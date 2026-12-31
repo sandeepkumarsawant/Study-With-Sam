@@ -19,7 +19,11 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--page)
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:1000px;margin:auto;padding:16px 16px 0}
 h1{font-size:25px;margin:0}h2{font-size:18px;margin:0 0 10px}h3{font-size:16px;margin:0 0 8px}
 main{max-width:1000px;margin:auto;padding:16px}
-section,.card,.tile,nav,li{background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 8px 24px #0000001a}
+section,.card,.tile,nav,li{background:var(--glass);border:1px solid var(--edge);box-shadow:0 8px 24px #0000001a}
+/* blur only on a few large boxes: many or nested blurred layers turn black on some phones */
+section,.card,.tile,nav{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#adminbox section{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+html{background:#fff1e6}html[data-theme=dark]{background:#0e0b18}
 section{border-radius:22px;padding:16px;margin-bottom:14px}
 input,button,select{font:inherit;padding:10px 14px;border-radius:20px;border:1px solid var(--edge);background:var(--soft);color:var(--ink)}
 select option{color:#222;background:#fff}
