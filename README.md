@@ -133,3 +133,21 @@ Lectures from video links follow the line order. Playlist lectures follow the Yo
 - Saved accounts can be opened by anyone using the device. Log out on shared devices.
 
 Use only lectures you are allowed to share.
+
+## Planner and study tools
+- Planner tab: daily tasks, calendar, habits, goals, exam targets, focus timer (timer time is not on the leaderboard).
+- Home, Study tools: Study Coach, Practice, Ask a file, My notes, Syllabus, Analytics, Attendance, Rank estimate, Help.
+- Player: notes and bookmarks with time, lecture search, progress bar, course length and daily plan, theater, fullscreen, keyboard shortcuts.
+- My courses: All / In progress / Not started / Completed, sort by name or recently studied.
+- Profile, Settings: categories, reminders (only while the app is open), theme, backup and restore (study time is not restored).
+
+## Own Gemini API key
+Each user adds a key in Profile, Settings, AI configuration. It stays in that browser, goes straight to Google and is never sent to this server.
+Study Coach, Practice and Ask a file need it. Ask AI uses it when present, so plan question limits do not apply to that user.
+Google AI Studio keys are for people 18 or older.
+
+## Optional settings
+- `YOUTUBE_API_KEY` (Vercel environment variable, YouTube Data API v3): shows full course length before lectures are played.
+- NEET rank estimate: admin panel, Settings, NEET rank data. One `marks,rank` pair per line, from a real past result.
+
+Upload `extra.js` and `api/tools.js` along with the other files. New database tables are created automatically.

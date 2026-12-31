@@ -82,6 +82,14 @@ nav button{background:none;border:0;padding:10px 8px;font-size:13px;white-space:
 .msg{border-radius:16px;padding:10px 14px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);align-self:flex-start;max-width:92%}
 .msg.me{align-self:flex-end;background:var(--accent);color:#fff}
 nav button{flex:1;min-width:0;padding:6px 2px;font-size:11px;line-height:1.5}nav button i{display:block;font-style:normal;font-size:18px}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tools button{padding:12px 4px;border-radius:18px;font-size:12px}.tools i{display:block;font-style:normal;font-size:24px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal button{padding:8px 0;border-radius:10px;font-size:13px}.cal button.has{text-decoration:underline;text-decoration-thickness:3px}
+#planner li,#tools li,#notesbox li{flex-wrap:wrap}#planner li .t,#tools li .t{cursor:default}li .t.struck{text-decoration:line-through;opacity:.6}li button,.small{padding:6px 10px;font-size:13px}
+.days{display:flex;gap:4px;width:100%}.days button{flex:1;padding:6px 0;font-size:12px;border-radius:10px}
+.field{width:100%;margin-bottom:8px}.opt{display:block;width:100%;text-align:left;margin-bottom:6px}.opt.good{background:#15803d;color:#fff}.opt.bad{background:#b91c1c;color:#fff}
+.answer{white-space:pre-wrap;overflow-wrap:anywhere}#settingsbox>details{border-top:1px solid var(--edge);padding:4px 0 8px}#settingsbox summary{font-weight:700;padding:6px 0}
+body.theater header,body.theater nav,body.theater #list,body.theater #coursename,body.theater #notesbox,body.theater #listtools{display:none}body.theater main{max-width:none;padding:4px}
+body.calm *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 </style>
 </head>
 <body>
@@ -120,6 +128,8 @@ nav button{flex:1;min-width:0;padding:6px 2px;font-size:11px;line-height:1.5}nav
     <div class="row" id="periods"><button type="button" data-period="1">Today</button><button type="button" data-period="7" class="main">7 days</button><button type="button" data-period="30">30 days</button><button type="button" data-period="0">All time</button></div>
     <p id="boardmsg" role="status"></p><div id="podium"></div><ol id="ranks"></ol></section>
 </div>
+<div id="planner" hidden></div>
+<div id="tools" hidden></div>
 <div id="watch" class="off">
   <p><button id="goback">‹ Back</button></p>
   <section><div class="video" id="frame"><div id="zoom"><div id="player"></div></div></div>
@@ -231,6 +241,7 @@ nav button{flex:1;min-width:0;padding:6px 2px;font-size:11px;line-height:1.5}nav
 <nav>
   <button data-tab="home" class="on"><i>🏠</i>Home</button>
   <button data-tab="courses"><i>📖</i>Courses</button>
+  <button data-tab="planner"><i>🗓️</i>Planner</button>
   <button data-tab="ai"><i>✨</i>Ask AI</button>
   <button data-tab="board"><i>🏆</i>Ranks</button>
   <button data-tab="profile"><i>👤</i>Profile</button>
@@ -367,7 +378,7 @@ const inCourse=n=>{
 const mine=()=>[...new Set(data.lectures.filter(l=>!l.deleted).map(l=>l.subject||'General'))].sort();
 
 function show(tab){
-  for(const id of ['home','courses','ai','board','profile'])$(id).hidden=id!==tab;
+  for(const id of ['home','courses','ai','board','profile','planner','tools'])$(id).hidden=id!==tab;
   $('watch').classList.toggle('off',tab!=='watch');
   if(tab!=='watch'&&ready&&!importing)player.pauseVideo();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===(tab==='watch'?'courses':tab)));
@@ -801,6 +812,7 @@ $('logout').onclick=async()=>{
   await sync();
   const pending=Object.entries(data.mine).some(([k,s])=>s!==data.acked[k]);
   if(pending&&!confirm('Some study time is not saved to the database. Sign out and lose it?'))return;
+  window.onSignOut?.(data.name);
   const list=accounts();delete list[data.name];keep('studyroom_accounts',JSON.stringify(list));
   activate(null);
 };
@@ -1007,6 +1019,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e;$('insta
 $('install').onclick=async()=>{if(!prompt_)return;prompt_.prompt();await prompt_.userChoice;prompt_=null;$('install').hidden=true};
 addEventListener('appinstalled',()=>$('install').hidden=true);
 </script>
+<script src="extra.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
 </body>
 </html>

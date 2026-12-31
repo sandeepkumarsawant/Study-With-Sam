@@ -1,5 +1,5 @@
 // Network first, so updates arrive at once; the saved copy is used only when offline
-const CACHE='studyroom-v1',FILES=['/','/courses.json','/manifest.webmanifest','/icon-192.png','/icon-512.png'];
+const CACHE='studyroom-v2',FILES=['/','/extra.js','/courses.json','/manifest.webmanifest','/icon-192.png','/icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
