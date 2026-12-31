@@ -100,6 +100,10 @@ body.calm *{animation:none!important;transition:none!important;scroll-behavior:a
 body.theater #stage{margin:0 -4px 8px}
 /* full screen: we size a 16:9 box ourselves, in the exact middle of the screen */
 #frame:fullscreen{display:flex;align-items:center;justify-content:center;aspect-ratio:auto;width:100%;height:100%;margin:0;background:#000;overflow:hidden}
+/* full screen icon sits under the video (never on top of it); the shrink icon sits in the bottom right corner of full screen */
+.fsbtn{display:flex;padding:8px;border-radius:50%;background:#000a;color:#fff;border-color:#fff4}.fsbtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#fsrow{display:flex;justify-content:flex-end;padding:4px 8px}#exitfull{display:none}
+#frame:fullscreen #exitfull{display:flex;position:absolute;bottom:max(14px,env(safe-area-inset-bottom));right:max(14px,env(safe-area-inset-right));z-index:2}
 #frame:fullscreen #zoom{flex:none;width:min(100vw,177.78vh)!important;height:min(100vh,56.25vw)!important}
 </style>
 </head>

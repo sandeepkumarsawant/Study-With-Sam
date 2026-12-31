@@ -431,7 +431,9 @@ document.addEventListener('fullscreenchange',()=>{
   else{try{screen.orientation?.unlock?.()}catch(e){}$('frame').scrollTo(0,0)}
 });
 $('speed').closest('.zoombar').append(button('Theater',theater));
-if(document.fullscreenEnabled)document.querySelector('[data-zoom]').parentElement.prepend(button('⛶ Full screen',fullscreen,'main'));
+const iconButton=(label,path)=>{const b=button('',fullscreen,'fsbtn');b.setAttribute('aria-label',label);b.title=label;b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;return b};
+const exitFull=iconButton('Small screen','M4 14h6v6M10 14l-7 7M20 10h-6V4M14 10l7-7');exitFull.id='exitfull';$('frame').append(exitFull);
+if(document.fullscreenEnabled)$('stage').append(el('div',{id:'fsrow'},iconButton('Full screen','M15 3h6v6M21 3l-7 7M9 21H3v-6M3 21l7-7')));
 addEventListener('keydown',e=>{
   if($('watch').classList.contains('off')||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   const k=e.key.toLowerCase();
