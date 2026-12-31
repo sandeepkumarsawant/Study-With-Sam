@@ -430,7 +430,8 @@ document.addEventListener('fullscreenchange',()=>{
   if(document.fullscreenElement){document.querySelector('[data-zoom="1"]').click();screen.orientation?.lock?.('landscape').catch(()=>{})}
   else{try{screen.orientation?.unlock?.()}catch(e){}$('frame').scrollTo(0,0)}
 });
-$('speed').closest('.zoombar').append(button('Theater',theater),button('Fullscreen',fullscreen));
+$('speed').closest('.zoombar').append(button('Theater',theater));
+if(document.fullscreenEnabled)document.querySelector('[data-zoom]').parentElement.prepend(button('⛶ Full screen',fullscreen,'main'));
 addEventListener('keydown',e=>{
   if($('watch').classList.contains('off')||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   const k=e.key.toLowerCase();

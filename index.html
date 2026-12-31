@@ -98,8 +98,9 @@ body.calm *{animation:none!important;transition:none!important;scroll-behavior:a
 #stage{position:sticky;top:0;z-index:4;margin:0 -16px 12px;padding-top:env(safe-area-inset-top);background:#000}
 #stage .video{border-radius:0;width:min(100%,124vh);margin:auto}
 body.theater #stage{margin:0 -4px 8px}
-#frame:fullscreen{aspect-ratio:auto;width:100%;height:100%;margin:0;background:#000;overflow:hidden}
-#frame:fullscreen #zoom{width:100%!important;height:100%!important}
+/* full screen: we size a 16:9 box ourselves, in the exact middle of the screen */
+#frame:fullscreen{display:flex;align-items:center;justify-content:center;aspect-ratio:auto;width:100%;height:100%;margin:0;background:#000;overflow:hidden}
+#frame:fullscreen #zoom{flex:none;width:min(100vw,177.78vh)!important;height:min(100vh,56.25vw)!important}
 </style>
 </head>
 <body>
@@ -332,7 +333,7 @@ function readPlaylist(){
 }
 
 window.onYouTubeIframeAPIReady=()=>{
-  player=new YT.Player('player',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{
+  player=new YT.Player('player',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,fs:document.fullscreenEnabled?0:1},events:{
     onReady:()=>ready=true,
     onStateChange:e=>{if(e.data===0&&current){current.done=true;current.pos=0;current.u=Date.now();save();render();if($('auto').checked)step(1)}},
     onError:()=>$('now').textContent='This video cannot be played here. Its owner may have blocked embedding.'
